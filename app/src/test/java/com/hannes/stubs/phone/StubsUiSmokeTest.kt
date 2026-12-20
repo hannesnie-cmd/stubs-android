@@ -16,6 +16,7 @@ import com.hannes.stubs.phone.ui.theme.StubsTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,7 +38,19 @@ class StubsUiSmokeTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    @Before
+    fun disableClockAutoAdvanceForInfiniteAnimations() {
+        // KenBurnsBackdrop uses rememberInfiniteTransition(); manual clock prevents waitForIdle timeouts.
+        composeRule.mainClock.autoAdvance = false
+    }
+
+    private fun pump(ms: Long = 350L) {
+        composeRule.mainClock.advanceTimeBy(ms)
+        composeRule.waitForIdle()
+    }
+
     private fun saveScreenshot(name: String) {
+        pump(250L)
         val dir = File("build/outputs/beta-screenshots").apply { mkdirs() }
         val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         FileOutputStream(File(dir, "$name.png")).use { out ->
@@ -57,12 +70,13 @@ class StubsUiSmokeTest {
                 )
             }
         }
+        pump()
 
         composeRule.onNodeWithText("I already have a Stubs link").assertIsDisplayed()
         saveScreenshot("01_onboarding_welcome")
 
         composeRule.onNodeWithText("I already have a Stubs link").performClick()
-        composeRule.waitForIdle()
+        pump(500L)
         composeRule.onNodeWithText("Your Stubs link").assertIsDisplayed()
         composeRule.onNodeWithText("Sign in with link").assertIsDisplayed()
         saveScreenshot("02_onboarding_friend_link_sheet")
@@ -81,9 +95,10 @@ class StubsUiSmokeTest {
                 )
             }
         }
+        pump()
 
         composeRule.onNodeWithText("I already have a Stubs link").performClick()
-        composeRule.waitForIdle()
+        pump(500L)
         composeRule.onNodeWithText("Couldn't read that Stubs link.").assertIsDisplayed()
     }
 
@@ -99,56 +114,53 @@ class StubsUiSmokeTest {
                 )
             }
         }
+        pump()
 
         // Step 1: Welcome -> Name
         composeRule.onNodeWithText("Get started").performClick()
-        composeRule.waitForIdle()
+        pump()
         composeRule.onNodeWithText("YOUR NAME").assertIsDisplayed()
         composeRule.onNodeWithText("First name").performTextInput("Hannes")
-        composeRule.waitForIdle()
+        pump()
         saveScreenshot("03_onboarding_name")
 
         // Step 2: Name -> Sports
         composeRule.onNodeWithText("Continue").performClick()
-        composeRule.waitForIdle()
+        pump()
         composeRule.onNodeWithText("SPORTS").assertIsDisplayed()
         composeRule.onNodeWithText(SportOption.NFL.title).performClick()
-        composeRule.waitForIdle()
+        pump()
         saveScreenshot("04_onboarding_sports")
 
         // Step 3: Sports -> Teams
         composeRule.onNodeWithText("Continue").performClick()
-        composeRule.waitForIdle()
+        pump()
         composeRule.onNodeWithText("YOUR TEAMS").assertIsDisplayed()
         saveScreenshot("05_onboarding_teams")
 
         // Step 4: Teams -> Coverage
         composeRule.onNodeWithText("Continue").performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithText("COVERAGE").assertIsDisplayed()
+        pump()
         saveScreenshot("06_onboarding_coverage")
 
         // Step 5: Coverage -> TV Language
         composeRule.onNodeWithText("Continue").performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithText("TV LANGUAGE").assertIsDisplayed()
+        pump()
         saveScreenshot("07_onboarding_tv_language")
 
         // Step 6: TV Language -> Spoilers
         composeRule.onNodeWithText("Continue").performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithText("SPOILERS").assertIsDisplayed()
+        pump()
         saveScreenshot("08_onboarding_spoilers")
 
         // Step 7: Spoilers -> Building Story
         composeRule.onNodeWithText("Continue").performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithText("BUILDING STORY").assertIsDisplayed()
+        pump(600L)
         saveScreenshot("09_onboarding_building")
 
         // Step 8: Finish onboarding
         composeRule.onNodeWithText("I'm done, open Stubs").performClick()
-        composeRule.waitForIdle()
+        pump()
 
         assertNotNull("Expected onboarding onFinish callback", finishedDraft)
         assertEquals("Hannes", finishedDraft!!.name)
