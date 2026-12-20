@@ -56,6 +56,15 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 30
 
+      - name: Upload rendered Compose screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stubs-android-screenshots-${{ github.run_number }}
+          path: app/build/outputs/beta-screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 30
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
