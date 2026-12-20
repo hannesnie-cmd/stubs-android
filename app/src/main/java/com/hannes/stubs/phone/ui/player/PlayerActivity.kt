@@ -123,7 +123,8 @@ class PlayerActivity : ComponentActivity() {
     }
 }
 
-@OptIn(UnstableApi::class, ExperimentalMaterial3Api::class)
+@OptIn(UnstableApi::class)
+@kotlin.OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PlayerScreen(
     session: PlayerSession,
