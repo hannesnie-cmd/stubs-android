@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Stubs</string>
+    <string name="reminder_channel_name">Game reminders</string>
+    <string name="reminder_channel_desc">Alerts before kick-off for games you asked to be reminded about.</string>
+</resources>

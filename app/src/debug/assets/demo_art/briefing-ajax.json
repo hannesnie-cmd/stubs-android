@@ -1,0 +1,648 @@
+{
+ "id": "401875562",
+ "now": "2026-10-31T19:10:00.000Z",
+ "competition": "Eredivisie",
+ "round": "Matchday 11",
+ "kickoff": "2026-10-31T20:00:00.000Z",
+ "started": false,
+ "spoilers": true,
+ "home": {
+  "id": "139",
+  "name": "Ajax",
+  "abbr": "AJA",
+  "colour": "#DF1B27"
+ },
+ "away": {
+  "id": "140",
+  "name": "AZ Alkmaar",
+  "abbr": "AZ",
+  "colour": "#ffffff"
+ },
+ "mine": "139",
+ "venue": "Johan Cruijff Arena, Amsterdam",
+ "channel": {
+  "name": "ESPN 1",
+  "play": "https://example.workers.dev/MYGAMES_PATH_PLACEHOLDER/s/4401"
+ },
+ "backup": {
+  "name": "Ziggo Sport",
+  "play": "https://example.workers.dev/MYGAMES_PATH_PLACEHOLDER/s/4402"
+ },
+ "lineupsAt": "2026-10-31T19:00:00.000Z",
+ "story": "Five meetings, no Ajax win.",
+ "hooks": [
+  "Ajax have not beaten AZ Alkmaar in the last 5 meetings."
+ ],
+ "stakes": [
+  {
+   "for": "139",
+   "text": "A win would take Ajax Amsterdam level on points with Feyenoord Rotterdam at the top."
+  },
+  {
+   "for": "140",
+   "text": "A win would take AZ Alkmaar above Ajax Amsterdam."
+  }
+ ],
+ "table": [
+  {
+   "rank": 1,
+   "id": "142",
+   "name": "Feyenoord Rotterdam",
+   "points": 24,
+   "ifWin": null,
+   "mine": false,
+   "opponent": false,
+   "gapBefore": false
+  },
+  {
+   "rank": 2,
+   "id": "139",
+   "name": "Ajax Amsterdam",
+   "points": 21,
+   "ifWin": 24,
+   "mine": true,
+   "opponent": false,
+   "gapBefore": false
+  },
+  {
+   "rank": 3,
+   "id": "148",
+   "name": "PSV Eindhoven",
+   "points": 20,
+   "ifWin": null,
+   "mine": false,
+   "opponent": false,
+   "gapBefore": false
+  },
+  {
+   "rank": 4,
+   "id": "152",
+   "name": "FC Twente",
+   "points": 20,
+   "ifWin": null,
+   "mine": false,
+   "opponent": false,
+   "gapBefore": false
+  },
+  {
+   "rank": 5,
+   "id": "140",
+   "name": "AZ Alkmaar",
+   "points": 20,
+   "ifWin": 23,
+   "mine": false,
+   "opponent": true,
+   "gapBefore": false
+  },
+  {
+   "rank": 6,
+   "id": "143",
+   "name": "Fortuna Sittard",
+   "points": 18,
+   "ifWin": null,
+   "mine": false,
+   "opponent": false,
+   "gapBefore": false
+  }
+ ],
+ "others": [
+  {
+   "start": "2026-10-31T15:30:00.000Z",
+   "state": "post",
+   "home": {
+    "id": "142",
+    "name": "Feyenoord"
+   },
+   "away": {
+    "id": "1000",
+    "name": "Fortuna"
+   },
+   "score": "2–0"
+  }
+ ],
+ "form": [
+  {
+   "team": "139",
+   "name": "Ajax",
+   "games": [
+    {
+     "result": "D",
+     "date": "2026-10-10T19:00Z",
+     "opponent": "NEC Nijmegen",
+     "home": true,
+     "score": "1–1"
+    },
+    {
+     "result": "L",
+     "date": "2026-10-15T16:45Z",
+     "opponent": "Hajduk Split",
+     "home": false,
+     "score": "1–2"
+    },
+    {
+     "result": "W",
+     "date": "2026-10-18T14:45Z",
+     "opponent": "FC Groningen",
+     "home": false,
+     "score": "5–2"
+    },
+    {
+     "result": "W",
+     "date": "2026-10-22T19:00Z",
+     "opponent": "Atalanta",
+     "home": true,
+     "score": "2–0"
+    },
+    {
+     "result": "W",
+     "date": "2026-10-25T15:45Z",
+     "opponent": "Sparta Rotterdam",
+     "home": false,
+     "score": "2–1"
+    }
+   ]
+  },
+  {
+   "team": "140",
+   "name": "AZ Alkmaar",
+   "games": [
+    {
+     "result": "L",
+     "date": "2026-10-10T16:45Z",
+     "opponent": "Feyenoord Rotterdam",
+     "home": false,
+     "score": "0–2"
+    },
+    {
+     "result": "W",
+     "date": "2026-10-15T16:45Z",
+     "opponent": "Hapoel Be'er",
+     "home": true,
+     "score": "2–1"
+    },
+    {
+     "result": "D",
+     "date": "2026-10-18T12:30Z",
+     "opponent": "SC Cambuur",
+     "home": false,
+     "score": "2–2"
+    },
+    {
+     "result": "W",
+     "date": "2026-10-22T16:45Z",
+     "opponent": "Ararat-Armenia",
+     "home": false,
+     "score": "4–0"
+    },
+    {
+     "result": "L",
+     "date": "2026-10-25T19:00Z",
+     "opponent": "FC Twente",
+     "home": true,
+     "score": "0–2"
+    }
+   ]
+  }
+ ],
+ "h2h": {
+  "team": "139",
+  "games": [
+   {
+    "date": "2026-02-08T13:30:00Z",
+    "home": {
+     "id": "140",
+     "name": "AZ Alkmaar"
+    },
+    "away": {
+     "id": "139",
+     "name": "Ajax"
+    },
+    "homeScore": 1,
+    "awayScore": 1,
+    "result": "D"
+   },
+   {
+    "date": "2026-01-14T20:00:00Z",
+    "home": {
+     "id": "140",
+     "name": "AZ Alkmaar"
+    },
+    "away": {
+     "id": "139",
+     "name": "Ajax"
+    },
+    "homeScore": 6,
+    "awayScore": 0,
+    "result": "L"
+   },
+   {
+    "date": "2025-10-18T19:00:00Z",
+    "home": {
+     "id": "139",
+     "name": "Ajax"
+    },
+    "away": {
+     "id": "140",
+     "name": "AZ Alkmaar"
+    },
+    "homeScore": 0,
+    "awayScore": 2,
+    "result": "L"
+   },
+   {
+    "date": "2025-03-16T15:45:00Z",
+    "home": {
+     "id": "139",
+     "name": "Ajax"
+    },
+    "away": {
+     "id": "140",
+     "name": "AZ Alkmaar"
+    },
+    "homeScore": 2,
+    "awayScore": 2,
+    "result": "D"
+   },
+   {
+    "date": "2025-01-14T17:45:00Z",
+    "home": {
+     "id": "140",
+     "name": "AZ Alkmaar"
+    },
+    "away": {
+     "id": "139",
+     "name": "Ajax"
+    },
+    "homeScore": 2,
+    "awayScore": 0,
+    "result": "L"
+   }
+  ],
+  "wins": 0,
+  "draws": 2,
+  "losses": 3
+ },
+ "leaders": [
+  {
+   "kind": "goals",
+   "name": "Brandt",
+   "value": 6,
+   "matches": 10,
+   "team": {
+    "id": "139",
+    "name": "Ajax"
+   }
+  },
+  {
+   "kind": "goals",
+   "name": "Daal",
+   "value": 5,
+   "matches": 10,
+   "team": {
+    "id": "140",
+    "name": "AZ Alkmaar"
+   }
+  },
+  {
+   "kind": "assists",
+   "name": "Gloukh",
+   "value": 4,
+   "matches": 10,
+   "team": {
+    "id": "139",
+    "name": "Ajax"
+   }
+  },
+  {
+   "kind": "assists",
+   "name": "Chávez",
+   "value": 3,
+   "matches": 10,
+   "team": {
+    "id": "140",
+    "name": "AZ Alkmaar"
+   }
+  },
+  {
+   "kind": "saves",
+   "name": "ter Stegen",
+   "value": 25,
+   "matches": null,
+   "team": {
+    "id": "139",
+    "name": "Ajax"
+   }
+  },
+  {
+   "kind": "saves",
+   "name": "De Busser",
+   "value": 19,
+   "matches": null,
+   "team": {
+    "id": "140",
+    "name": "AZ Alkmaar"
+   }
+  }
+ ],
+ "lineups": {
+  "home": {
+   "team": "139",
+   "formation": "4-3-3",
+   "starters": [
+    {
+     "number": 1,
+     "name": "ter Stegen",
+     "position": "G",
+     "formationPlace": 1,
+     "captain": false
+    },
+    {
+     "number": 2,
+     "name": "Rosa",
+     "position": "RB",
+     "formationPlace": 2,
+     "captain": false
+    },
+    {
+     "number": 5,
+     "name": "Wijndal",
+     "position": "LB",
+     "formationPlace": 3,
+     "captain": false
+    },
+    {
+     "number": 4,
+     "name": "Amrabat",
+     "position": "CM",
+     "formationPlace": 4,
+     "captain": false
+    },
+    {
+     "number": 30,
+     "name": "Bouwman",
+     "position": "CD-R",
+     "formationPlace": 5,
+     "captain": false
+    },
+    {
+     "number": 15,
+     "name": "Baas",
+     "position": "CD-L",
+     "formationPlace": 6,
+     "captain": false
+    },
+    {
+     "number": 24,
+     "name": "Mokio",
+     "position": "RM",
+     "formationPlace": 7,
+     "captain": false
+    },
+    {
+     "number": 8,
+     "name": "Brandt",
+     "position": "LM",
+     "formationPlace": 8,
+     "captain": false
+    },
+    {
+     "number": 99,
+     "name": "Arokodare",
+     "position": "F",
+     "formationPlace": 9,
+     "captain": false
+    },
+    {
+     "number": 18,
+     "name": "Klaassen",
+     "position": "RF",
+     "formationPlace": 10,
+     "captain": false
+    },
+    {
+     "number": 68,
+     "name": "Ouazane",
+     "position": "LF",
+     "formationPlace": 11,
+     "captain": false
+    }
+   ],
+   "bench": [
+    {
+     "number": 49,
+     "name": "Pugno",
+     "position": null
+    },
+    {
+     "number": 26,
+     "name": "Paes",
+     "position": null
+    },
+    {
+     "number": 17,
+     "name": "Blind",
+     "position": null
+    },
+    {
+     "number": 43,
+     "name": "Bounida",
+     "position": null
+    },
+    {
+     "number": 10,
+     "name": "Gloukh",
+     "position": null
+    },
+    {
+     "number": 36,
+     "name": "Janse",
+     "position": null
+    },
+    {
+     "number": 28,
+     "name": "Bissouma",
+     "position": null
+    },
+    {
+     "number": 6,
+     "name": "Kehrer",
+     "position": null
+    },
+    {
+     "number": 67,
+     "name": "Abdalla",
+     "position": null
+    },
+    {
+     "number": 21,
+     "name": "Torrents",
+     "position": null
+    },
+    {
+     "number": 38,
+     "name": "Marcos Leonardo",
+     "position": null
+    },
+    {
+     "number": 23,
+     "name": "Berghuis",
+     "position": null
+    }
+   ]
+  },
+  "away": {
+   "team": "140",
+   "formation": "4-2-3-1",
+   "starters": [
+    {
+     "number": 28,
+     "name": "De Busser",
+     "position": "G",
+     "formationPlace": 1,
+     "captain": false
+    },
+    {
+     "number": 22,
+     "name": "Dijkstra",
+     "position": "RB",
+     "formationPlace": 2,
+     "captain": false
+    },
+    {
+     "number": 34,
+     "name": "De Wit",
+     "position": "LB",
+     "formationPlace": 3,
+     "captain": false
+    },
+    {
+     "number": 21,
+     "name": "Kwakman",
+     "position": "LM",
+     "formationPlace": 4,
+     "captain": false
+    },
+    {
+     "number": 3,
+     "name": "Goes",
+     "position": "CD-R",
+     "formationPlace": 5,
+     "captain": false
+    },
+    {
+     "number": 4,
+     "name": "Schouten",
+     "position": "CD-L",
+     "formationPlace": 6,
+     "captain": false
+    },
+    {
+     "number": 7,
+     "name": "Patati",
+     "position": "AM-R",
+     "formationPlace": 7,
+     "captain": false
+    },
+    {
+     "number": 6,
+     "name": "Koopmeiners",
+     "position": "RM",
+     "formationPlace": 8,
+     "captain": false
+    },
+    {
+     "number": 9,
+     "name": "Meerdink",
+     "position": "F",
+     "formationPlace": 9,
+     "captain": false
+    },
+    {
+     "number": 17,
+     "name": "Byskov",
+     "position": "AM",
+     "formationPlace": 10,
+     "captain": false
+    },
+    {
+     "number": 11,
+     "name": "Daal",
+     "position": "AM-L",
+     "formationPlace": 11,
+     "captain": false
+    }
+   ],
+   "bench": [
+    {
+     "number": 29,
+     "name": "Hoedt",
+     "position": null
+    },
+    {
+     "number": 8,
+     "name": "Clasie",
+     "position": null
+    },
+    {
+     "number": 30,
+     "name": "Kasius",
+     "position": null
+    },
+    {
+     "number": 18,
+     "name": "Kovács",
+     "position": null
+    },
+    {
+     "number": 2,
+     "name": "Maikuma",
+     "position": null
+    },
+    {
+     "number": 14,
+     "name": "Stengs",
+     "position": null
+    },
+    {
+     "number": 75,
+     "name": "De Wit",
+     "position": null
+    },
+    {
+     "number": 27,
+     "name": "Bouziane",
+     "position": null
+    },
+    {
+     "number": 54,
+     "name": "Bergraaf",
+     "position": null
+    },
+    {
+     "number": 20,
+     "name": "Natali",
+     "position": null
+    },
+    {
+     "number": 1,
+     "name": "Owusu-Oduro",
+     "position": null
+    },
+    {
+     "number": 5,
+     "name": "Chávez",
+     "position": null
+    }
+   ]
+  }
+ },
+ "videos": [
+  {
+   "title": "Persconferentie: vooruitblik op Ajax - AZ",
+   "channel": "AFC Ajax",
+   "published": "2026-10-30T12:30:00.000Z",
+   "videoId": "pc0000000AA"
+  }
+ ],
+ "espn": true
+}

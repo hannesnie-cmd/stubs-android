@@ -1,0 +1,396 @@
+{
+  "id": "401873065",
+  "sport": "nfl",
+  "now": "2026-11-22T12:00:00.000Z",
+  "competition": "NFL",
+  "round": "Week 12",
+  "kickoff": "2026-11-22T18:00:00.000Z",
+  "started": false,
+  "spoilers": true,
+  "home": {
+    "id": "17",
+    "name": "Patriots",
+    "abbr": "NE",
+    "colour": "#002244"
+  },
+  "away": {
+    "id": "15",
+    "name": "Dolphins",
+    "abbr": "MIA",
+    "colour": "#008E97"
+  },
+  "mine": "17",
+  "venue": "Gillette Stadium, Foxborough",
+  "channel": null,
+  "backup": null,
+  "lineupsAt": "2026-11-22T17:00:00.000Z",
+  "story": "The Patriots are one game clear in the AFC East with six to play. Lose to Miami and the division is level again.",
+  "hooks": [],
+  "worth": [
+    "New England have scored 24 or more in five straight."
+  ],
+  "stakes": [
+    {
+      "for": "17",
+      "text": "A win would put New England two games clear in the AFC East; a defeat would leave them level with Miami, on record."
+    },
+    {
+      "for": "15",
+      "text": "A win would draw Miami level with New England at the top of the AFC East; a defeat would leave them two games back, on record."
+    }
+  ],
+  "table": [],
+  "others": [],
+  "form": [
+    {
+      "team": "17",
+      "name": "Patriots",
+      "games": [
+        {
+          "result": "W",
+          "date": "2026-10-18T17:00Z",
+          "opponent": "Jets",
+          "home": false,
+          "score": "27–20"
+        },
+        {
+          "result": "W",
+          "date": "2026-10-25T17:00Z",
+          "opponent": "Browns",
+          "home": true,
+          "score": "31–17"
+        },
+        {
+          "result": "L",
+          "date": "2026-11-01T18:00Z",
+          "opponent": "Ravens",
+          "home": false,
+          "score": "20–24"
+        },
+        {
+          "result": "W",
+          "date": "2026-11-08T18:00Z",
+          "opponent": "Titans",
+          "home": true,
+          "score": "26–10"
+        },
+        {
+          "result": "W",
+          "date": "2026-11-15T18:00Z",
+          "opponent": "Bills",
+          "home": false,
+          "score": "24–21"
+        }
+      ]
+    },
+    {
+      "team": "15",
+      "name": "Dolphins",
+      "games": [
+        {
+          "result": "W",
+          "date": "2026-10-18T17:00Z",
+          "opponent": "Colts",
+          "home": true,
+          "score": "28–24"
+        },
+        {
+          "result": "L",
+          "date": "2026-10-25T17:00Z",
+          "opponent": "Bills",
+          "home": false,
+          "score": "17–23"
+        },
+        {
+          "result": "W",
+          "date": "2026-11-01T18:00Z",
+          "opponent": "Cardinals",
+          "home": true,
+          "score": "30–13"
+        },
+        {
+          "result": "L",
+          "date": "2026-11-08T18:00Z",
+          "opponent": "Ravens",
+          "home": false,
+          "score": "14–27"
+        },
+        {
+          "result": "W",
+          "date": "2026-11-15T18:00Z",
+          "opponent": "Jets",
+          "home": true,
+          "score": "24–17"
+        }
+      ]
+    }
+  ],
+  "h2h": null,
+  "leaders": [],
+  "lineups": null,
+  "videos": [
+    {
+      "videoId": "aB3dE5fG7hJ",
+      "title": "Mike Vrabel press conference ahead of Dolphins",
+      "channel": "New England Patriots",
+      "published": "2026-11-20T17:10:00.000Z",
+      "quotes": []
+    }
+  ],
+  "espn": true,
+  "news": null,
+  "frozenAt": null,
+  "floor": null,
+  "nfl": {
+    "week": 12,
+    "seasonType": 2,
+    "neutral": false,
+    "kicker": "AFC EAST · 1ST V 2ND · ONE GAME APART",
+    "tag": null,
+    "division": [
+      {
+        "group": "AFC East",
+        "rank": 1,
+        "id": "17",
+        "name": "Patriots",
+        "record": "8-3",
+        "playing": true,
+        "seed": 3,
+        "clincher": null
+      },
+      {
+        "group": "AFC East",
+        "rank": 2,
+        "id": "15",
+        "name": "Dolphins",
+        "record": "7-4",
+        "playing": true,
+        "seed": 6,
+        "clincher": null
+      },
+      {
+        "group": "AFC East",
+        "rank": 3,
+        "id": "2",
+        "name": "Bills",
+        "record": "6-5",
+        "playing": false,
+        "seed": null,
+        "clincher": null
+      },
+      {
+        "group": "AFC East",
+        "rank": 4,
+        "id": "20",
+        "name": "Jets",
+        "record": "3-8",
+        "playing": false,
+        "seed": null,
+        "clincher": null
+      }
+    ],
+    "records": {
+      "17": {
+        "total": "8-3",
+        "home": "5-1",
+        "road": "3-2",
+        "conf": "6-2"
+      },
+      "15": {
+        "total": "7-4",
+        "home": "4-1",
+        "road": "3-3",
+        "conf": "5-3"
+      }
+    },
+    "leaders": [
+      {
+        "team": "15",
+        "kind": "passing",
+        "name": "Tua Tagovailoa",
+        "short": "T. Tagovailoa",
+        "pos": "QB",
+        "value": "2,904",
+        "unit": "YDS",
+        "line": "245/370, 2,904 YDS, 20 TD, 9 INT"
+      },
+      {
+        "team": "15",
+        "kind": "rushing",
+        "name": "De'Von Achane",
+        "short": "D. Achane",
+        "pos": "RB",
+        "value": "812",
+        "unit": "YDS",
+        "line": "138 CAR, 812 YDS, 7 TD"
+      },
+      {
+        "team": "15",
+        "kind": "receiving",
+        "name": "Tyreek Hill",
+        "short": "T. Hill",
+        "pos": "WR",
+        "value": "901",
+        "unit": "YDS",
+        "line": "66 REC, 901 YDS, 6 TD"
+      },
+      {
+        "team": "15",
+        "kind": "sacks",
+        "name": "Jaelan Phillips",
+        "short": "J. Phillips",
+        "pos": "LB",
+        "value": "7",
+        "unit": "SACKS",
+        "line": "7"
+      },
+      {
+        "team": "17",
+        "kind": "passing",
+        "name": "Drake Maye",
+        "short": "D. Maye",
+        "pos": "QB",
+        "value": "2,711",
+        "unit": "YDS",
+        "line": "231/352, 2,711 YDS, 18 TD, 4 INT"
+      },
+      {
+        "team": "17",
+        "kind": "rushing",
+        "name": "TreVeyon Henderson",
+        "short": "T. Henderson",
+        "pos": "RB",
+        "value": "655",
+        "unit": "YDS",
+        "line": "131 CAR, 655 YDS, 6 TD"
+      },
+      {
+        "team": "17",
+        "kind": "receiving",
+        "name": "Stefon Diggs",
+        "short": "S. Diggs",
+        "pos": "WR",
+        "value": "744",
+        "unit": "YDS",
+        "line": "58 REC, 744 YDS, 5 TD"
+      },
+      {
+        "team": "17",
+        "kind": "sacks",
+        "name": "Christian Barmore",
+        "short": "C. Barmore",
+        "pos": "DT",
+        "value": "6",
+        "unit": "SACKS",
+        "line": "6"
+      }
+    ],
+    "injuries": [
+      {
+        "team": "15",
+        "name": "Jaylen Waddle",
+        "pos": "WR",
+        "status": "Out",
+        "detail": "Ankle"
+      },
+      {
+        "team": "15",
+        "name": "Zach Sieler",
+        "pos": "DT",
+        "status": "Doubtful",
+        "detail": "Back"
+      },
+      {
+        "team": "15",
+        "name": "Terron Armstead",
+        "pos": "OT",
+        "status": "Questionable",
+        "detail": "Knee"
+      },
+      {
+        "team": "17",
+        "name": "Christian Gonzalez",
+        "pos": "CB",
+        "status": "Out",
+        "detail": "Hamstring"
+      },
+      {
+        "team": "17",
+        "name": "Hunter Henry",
+        "pos": "TE",
+        "status": "Doubtful",
+        "detail": "Shoulder"
+      },
+      {
+        "team": "17",
+        "name": "Robert Spillane",
+        "pos": "LB",
+        "status": "Questionable",
+        "detail": "Ankle"
+      }
+    ],
+    "injuriesAt": "2026-11-19T18:02Z",
+    "units": {
+      "15": {
+        "ppg": 21.3,
+        "ypg": 362.0,
+        "pass": 231.0,
+        "rush": 131.0,
+        "papg": 22.0,
+        "ypga": 348.0,
+        "passAllowed": 228.0,
+        "rushAllowed": 120.0
+      },
+      "17": {
+        "ppg": 26.1,
+        "ypg": 363.0,
+        "pass": 245.0,
+        "rush": 118.0,
+        "papg": 17.9,
+        "ypga": 318.0,
+        "passAllowed": 214.0,
+        "rushAllowed": 104.0
+      }
+    },
+    "ranks": {
+      "17": {
+        "pf": 4,
+        "pa": 5,
+        "of": 32
+      }
+    },
+    "extra": {
+      "15": {
+        "to_diff": -3,
+        "sacks_for": 31,
+        "sacks_against": 22
+      },
+      "17": {
+        "to_diff": 6,
+        "sacks_for": 28,
+        "sacks_against": 14
+      }
+    },
+    "lastMeeting": {
+      "date": "2026-09-27",
+      "season": 2026,
+      "week": 3,
+      "home": {
+        "id": "15",
+        "name": "Dolphins",
+        "score": 21
+      },
+      "away": {
+        "id": "17",
+        "name": "Patriots",
+        "score": 24
+      }
+    },
+    "weather": {
+      "tempC": 2,
+      "gustKmh": 30,
+      "precip": 0,
+      "outdoor": true
+    }
+  }
+}
