@@ -1,12 +1,11 @@
 package com.hannes.stubs.phone
 
 import android.graphics.Bitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.hannes.stubs.phone.core.OnboardingDraft
@@ -16,7 +15,6 @@ import com.hannes.stubs.phone.ui.theme.StubsTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,7 +26,7 @@ import java.io.FileOutputStream
 
 /**
  * Headless Compose UI flow & Pixel-resolution PNG screenshot tests via Robolectric.
- * Runs inside `gradle testDebugUnitTest` (and GitHub Actions CI) without needing an emulator.
+ * Draws the Activity decorView directly to a native Skia Bitmap (no PixelCopy needed).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -36,25 +34,23 @@ import java.io.FileOutputStream
 class StubsUiSmokeTest {
 
     @get:Rule
-    val composeRule = createComposeRule()
-
-    @Before
-    fun disableClockAutoAdvanceForInfiniteAnimations() {
-        // KenBurnsBackdrop uses rememberInfiniteTransition(); manual clock prevents waitForIdle timeouts.
-        composeRule.mainClock.autoAdvance = false
-    }
-
-    private fun pump(ms: Long = 350L) {
-        composeRule.mainClock.advanceTimeBy(ms)
-        composeRule.waitForIdle()
-    }
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private fun saveScreenshot(name: String) {
-        pump(250L)
+        composeRule.waitForIdle()
         val dir = File("build/outputs/beta-screenshots").apply { mkdirs() }
-        val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        var bitmap: Bitmap? = null
+        composeRule.runOnUiThread {
+            val view = composeRule.activity.window.decorView.rootView
+            val width = view.width.coerceAtLeast(1)
+            val height = view.height.coerceAtLeast(1)
+            val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(bmp))
+            bitmap = bmp
+        }
+        val rendered = requireNotNull(bitmap) { "Failed to render screenshot $name" }
         FileOutputStream(File(dir, "$name.png")).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            rendered.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
     }
 
@@ -70,13 +66,12 @@ class StubsUiSmokeTest {
                 )
             }
         }
-        pump()
 
         composeRule.onNodeWithText("I already have a Stubs link").assertIsDisplayed()
         saveScreenshot("01_onboarding_welcome")
 
         composeRule.onNodeWithText("I already have a Stubs link").performClick()
-        pump(500L)
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("Your Stubs link").assertIsDisplayed()
         composeRule.onNodeWithText("Sign in with link").assertIsDisplayed()
         saveScreenshot("02_onboarding_friend_link_sheet")
@@ -95,10 +90,9 @@ class StubsUiSmokeTest {
                 )
             }
         }
-        pump()
 
         composeRule.onNodeWithText("I already have a Stubs link").performClick()
-        pump(500L)
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("Couldn't read that Stubs link.").assertIsDisplayed()
     }
 
@@ -114,53 +108,52 @@ class StubsUiSmokeTest {
                 )
             }
         }
-        pump()
 
         // Step 1: Welcome -> Name
         composeRule.onNodeWithText("Get started").performClick()
-        pump()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("YOUR NAME").assertIsDisplayed()
         composeRule.onNodeWithText("First name").performTextInput("Hannes")
-        pump()
+        composeRule.waitForIdle()
         saveScreenshot("03_onboarding_name")
 
         // Step 2: Name -> Sports
         composeRule.onNodeWithText("Continue").performClick()
-        pump()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("SPORTS").assertIsDisplayed()
         composeRule.onNodeWithText(SportOption.NFL.title).performClick()
-        pump()
+        composeRule.waitForIdle()
         saveScreenshot("04_onboarding_sports")
 
         // Step 3: Sports -> Teams
         composeRule.onNodeWithText("Continue").performClick()
-        pump()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("YOUR TEAMS").assertIsDisplayed()
         saveScreenshot("05_onboarding_teams")
 
         // Step 4: Teams -> Coverage
         composeRule.onNodeWithText("Continue").performClick()
-        pump()
+        composeRule.waitForIdle()
         saveScreenshot("06_onboarding_coverage")
 
         // Step 5: Coverage -> TV Language
         composeRule.onNodeWithText("Continue").performClick()
-        pump()
+        composeRule.waitForIdle()
         saveScreenshot("07_onboarding_tv_language")
 
         // Step 6: TV Language -> Spoilers
         composeRule.onNodeWithText("Continue").performClick()
-        pump()
+        composeRule.waitForIdle()
         saveScreenshot("08_onboarding_spoilers")
 
         // Step 7: Spoilers -> Building Story
         composeRule.onNodeWithText("Continue").performClick()
-        pump(600L)
+        composeRule.waitForIdle()
         saveScreenshot("09_onboarding_building")
 
         // Step 8: Finish onboarding
         composeRule.onNodeWithText("I'm done, open Stubs").performClick()
-        pump()
+        composeRule.waitForIdle()
 
         assertNotNull("Expected onboarding onFinish callback", finishedDraft)
         assertEquals("Hannes", finishedDraft!!.name)
