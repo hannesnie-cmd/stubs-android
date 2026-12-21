@@ -79,6 +79,20 @@ class StubsStore(context: Context) {
             .apply()
     }
 
+    /** The id and signature of the friend's private settings link (`/me/<id>/<sig>`), kept from the join. */
+    fun saveFriendIdentity(id: String, sig: String) {
+        prefs.edit().putString(KEY_FRIEND_ID, id).putString(KEY_FRIEND_SIG, sig).apply()
+    }
+
+    /** `https://<worker>/me/<id>/<sig>`: where a friend adds a watch source, or null (joined by link only). */
+    val settingsLink: String?
+        get() {
+            val id = prefs.getString(KEY_FRIEND_ID, null)?.takeIf { it.matches(Regex("[A-Za-z0-9]{32}")) } ?: return null
+            val sig = prefs.getString(KEY_FRIEND_SIG, null)?.takeIf { it.matches(Regex("[A-Za-z0-9_-]{22}")) } ?: return null
+            val origin = friendOrigin ?: return null
+            return "$origin/me/$id/$sig"
+        }
+
     fun savePersonalPlaylist(url: String) {
         prefs.edit()
             .putString(KEY_PLAYLIST_URL, url)
@@ -93,6 +107,8 @@ class StubsStore(context: Context) {
             .remove(KEY_PLAYLIST_URL)
             .remove(KEY_FRIEND_TOKEN)
             .remove(KEY_FRIEND_ORIGIN)
+            .remove(KEY_FRIEND_ID)
+            .remove(KEY_FRIEND_SIG)
             .remove(KEY_DISPLAY_NAME)
             .putBoolean(KEY_ONBOARDED, false)
             .apply()
@@ -102,6 +118,8 @@ class StubsStore(context: Context) {
         private const val KEY_PLAYLIST_URL = "playlist_url"
         private const val KEY_FRIEND_TOKEN = "friend_token"
         private const val KEY_FRIEND_ORIGIN = "friend_origin"
+        private const val KEY_FRIEND_ID = "friend_id"
+        private const val KEY_FRIEND_SIG = "friend_sig"
         private const val KEY_DISPLAY_NAME = "display_name"
         private const val KEY_HIDE_SPOILERS = "hide_spoilers"
         private const val KEY_ONBOARDED = "onboarded"

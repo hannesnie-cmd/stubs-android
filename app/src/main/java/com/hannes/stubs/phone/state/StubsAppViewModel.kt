@@ -50,6 +50,10 @@ data class StubsUiState(
     val displayName: String = "",
     val playlistUrl: String = "",
     val activePlayerGame: Game? = null,
+    val pendingInvite: String? = null,
+    val updateUrl: String? = null,
+    val updateName: String? = null,
+    val settingsLink: String? = null,
 )
 
 class StubsAppViewModel(
@@ -65,6 +69,7 @@ class StubsAppViewModel(
             displayName = store.displayName.orEmpty(),
             playlistUrl = store.activePlaylistUrl.orEmpty(),
             isFriendSession = store.isFriendSession,
+            settingsLink = store.settingsLink,
         )
     )
     val state: StateFlow<StubsUiState> = _state.asStateFlow()
@@ -76,6 +81,7 @@ class StubsAppViewModel(
     private fun bootstrap() {
         val savedUrl = store.activePlaylistUrl
         if (!savedUrl.isNullOrBlank()) {
+            checkForUpdate(com.hannes.stubs.phone.BuildConfig.VERSION_CODE)
             _state.update {
                 it.copy(
                     isConnected = true,
@@ -90,6 +96,27 @@ class StubsAppViewModel(
         } else {
             _state.update { it.copy(isConnected = false, showOnboarding = true) }
         }
+    }
+
+    /** The real join calls, for the invite step. */
+    val joinGateway: JoinGateway get() = client
+
+    /** The Worker accepted the profile: keep the account now, so closing the app mid-build loses nothing. */
+    fun onJoined(session: JoinSession) {
+        store.saveFriendSignIn(session.origin, session.token)
+        store.saveFriendIdentity(session.id, session.sig)
+        _state.update {
+            it.copy(
+                playlistUrl = store.activePlaylistUrl.orEmpty(),
+                isFriendSession = true,
+                settingsLink = store.settingsLink,
+                pendingInvite = null,
+            )
+        }
+    }
+
+    fun clearPendingInvite() {
+        _state.update { it.copy(pendingInvite = null) }
     }
 
     fun dismissSplash() {
@@ -131,6 +158,7 @@ class StubsAppViewModel(
         if (store.activePlaylistUrl.isNullOrBlank() && DemoHooks.isAvailable) {
             loadDemoMode()
         } else {
+            _state.update { it.copy(playlistUrl = store.activePlaylistUrl.orEmpty(), isFriendSession = store.isFriendSession, settingsLink = store.settingsLink) }
             refreshAll()
         }
     }
@@ -251,8 +279,22 @@ class StubsAppViewModel(
 
     fun handleIncomingUri(uri: Uri) {
         val raw = uri.toString()
+        // An invite link (https://<worker>/join?code=…) opens the join flow with the code filled in.
+        if (uri.path.orEmpty().trimEnd('/') == "/join" && JoinApi.parseInviteInput(raw) != null && !store.isFriendSession) {
+            _state.update { it.copy(pendingInvite = raw, showOnboarding = true, showSettingsSheet = false) }
+            return
+        }
         if (FriendLinkParser.parseExistingSignIn(raw) != null) {
             signInWithLink(raw)
+        }
+    }
+
+    /** Checks the Worker once for a newer APK (friends only; debug and demo builds skip it). */
+    fun checkForUpdate(installedCode: Int) {
+        val origin = store.friendOrigin ?: return
+        scope.launch {
+            val v = client.latestVersion(origin) ?: return@launch
+            if (v.isNewerThan(installedCode)) _state.update { it.copy(updateUrl = v.apkUrl, updateName = v.name) }
         }
     }
 

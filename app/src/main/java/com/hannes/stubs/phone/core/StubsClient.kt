@@ -13,7 +13,7 @@ class StubsLoadException(val statusCode: Int, message: String) : IOException(mes
 
 class StubsClient(
     private val http: OkHttpClient,
-) {
+) : JoinGateway {
     companion object {
         const val USER_AGENT = "StubsAndroid/1"
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
@@ -41,6 +41,37 @@ class StubsClient(
             .build()
         http.newCall(req).execute().use { it.code }
     }
+
+    /** POST a JSON body and return (status, body text). Join calls report errors as codes in the body, so no throw on 4xx. */
+    suspend fun postJsonText(url: String, body: JSONObject): Pair<Int, String> = withContext(Dispatchers.IO) {
+        val req = Request.Builder()
+            .url(url)
+            .header("User-Agent", USER_AGENT)
+            .post(body.toString().toRequestBody(JSON_MEDIA))
+            .build()
+        http.newCall(req).execute().use { it.code to it.body?.string().orEmpty() }
+    }
+
+    override suspend fun joinStart(origin: String, code: String): JoinStart = joinCall("$origin/join/start", JSONObject().put("code", code), JoinApi::parseStart)
+
+    override suspend fun joinSave(origin: String, payload: JSONObject): JoinSaved = joinCall("$origin/join/save", payload, JoinApi::parseSaved)
+
+    override suspend fun joinStatus(origin: String, id: String, sig: String): JoinStatus =
+        joinCall("$origin/me/$id/$sig/status", JSONObject(), JoinApi::parseStatus)
+
+    private suspend fun <T> joinCall(url: String, body: JSONObject, parse: (String) -> T): T {
+        val (_, text) = try {
+            postJsonText(url, body)
+        } catch (e: java.io.IOException) {
+            throw JoinError("offline")
+        }
+        return parse(text)
+    }
+
+    /** `<origin>/phone/version.json` -> the newest published version, or null (none yet / offline). */
+    suspend fun latestVersion(origin: String): PhoneVersion? = runCatching {
+        PhoneVersion.parse(getText("${origin.trimEnd('/')}/phone/version.json"), origin)
+    }.getOrNull()
 
     suspend fun loadGames(playlistUrl: String): LoadedGames {
         return try {

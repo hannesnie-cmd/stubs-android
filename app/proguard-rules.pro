@@ -8,3 +8,10 @@
 # OkHttp
 -dontwarn okhttp3.**
 -dontwarn okio.**
+
+# Encrypted storage (Tink, pulled in by security-crypto)
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**
+-dontwarn com.google.crypto.tink.**
+
+# Coil / SVG, Compose and Kotlin metadata need no extra keeps; the join and playlist JSON uses org.json (platform).

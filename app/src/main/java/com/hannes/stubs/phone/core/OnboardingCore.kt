@@ -5,6 +5,7 @@ import com.hannes.stubs.phone.R
 
 enum class OnboardingStep {
     WELCOME,
+    INVITE,
     NAME,
     SPORTS,
     TEAMS,
@@ -40,6 +41,7 @@ data class CatalogTeam(
     val name: String,
     val league: String,
     val abbr: String,
+    val full: String = "",
 )
 
 object OnboardingCatalog {
@@ -71,6 +73,7 @@ object OnboardingCatalog {
 }
 
 data class OnboardingDraft(
+    val inviteCode: String = "",
     val name: String = "",
     val selectedSports: Set<SportOption> = setOf(SportOption.SOCCER),
     val selectedTeams: List<CatalogTeam> = emptyList(),

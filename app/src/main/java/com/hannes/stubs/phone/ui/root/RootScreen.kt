@@ -107,6 +107,9 @@ fun RootScreen(viewModel: StubsAppViewModel) {
                     onSignInWithLink = { link -> viewModel.signInWithLink(link) },
                     onClearSignInError = viewModel::clearSignInError,
                     onFinish = { draft -> viewModel.completeOnboarding(draft) },
+                    joinGateway = viewModel.joinGateway,
+                    onJoined = viewModel::onJoined,
+                    initialInvite = state.pendingInvite,
                     onDemoBypass = if (DemoHooks.isAvailable) ({ viewModel.loadDemoMode() }) else null,
                 )
             }
@@ -208,6 +211,9 @@ fun RootScreen(viewModel: StubsAppViewModel) {
                 },
                 onToggleSpoilers = viewModel::toggleSpoilers,
                 onRelaunchOnboarding = viewModel::openOnboarding,
+                settingsLink = state.settingsLink,
+                updateUrl = state.updateUrl,
+                updateName = state.updateName,
                 onLoadDemo = if (DemoHooks.isAvailable) ({ viewModel.loadDemoMode() }) else null,
                 onSignOut = viewModel::signOut,
             )
@@ -312,6 +318,9 @@ private fun SettingsBottomSheet(
     onRefresh: () -> Unit,
     onToggleSpoilers: (Boolean) -> Unit,
     onRelaunchOnboarding: () -> Unit,
+    settingsLink: String? = null,
+    updateUrl: String? = null,
+    updateName: String? = null,
     onLoadDemo: (() -> Unit)?,
     onSignOut: () -> Unit,
 ) {
@@ -476,11 +485,53 @@ private fun SettingsBottomSheet(
                 Text("Refresh schedule & tables", fontFamily = StubsFonts.Barlow, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = StubsColors.Paper)
             }
 
+            if (updateUrl != null) {
+                val ctx = LocalContext.current
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF221214))
+                        .clickable { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(updateUrl))) } }
+                        .padding(14.dp),
+                ) {
+                    Icon(Icons.Rounded.Refresh, contentDescription = null, tint = StubsColors.Red)
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text("Update available", fontFamily = StubsFonts.Barlow, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = StubsColors.Paper)
+                        Text("Version ${updateName.orEmpty()}. Tap to download, then open the file to install.", fontFamily = StubsFonts.Barlow, fontSize = 12.sp, color = StubsColors.Muted)
+                    }
+                }
+            }
+
+            if (settingsLink != null) {
+                val ctx = LocalContext.current
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(settingsLink))) }
+                        }
+                        .padding(vertical = 12.dp),
+                ) {
+                    Icon(Icons.Rounded.ContentPaste, contentDescription = null, tint = StubsColors.Paper)
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text("Add a watch source & change teams", fontFamily = StubsFonts.Barlow, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = StubsColors.Paper)
+                        Text("Opens your private Stubs settings page", fontFamily = StubsFonts.Barlow, fontSize = 12.sp, color = StubsColors.Muted)
+                    }
+                }
+            }
+
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp),
             ) {
-                Box(
+                // A signed-in friend has an account already; the wizard would make a second one.
+                if (!isFriendSession) Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .weight(1f)

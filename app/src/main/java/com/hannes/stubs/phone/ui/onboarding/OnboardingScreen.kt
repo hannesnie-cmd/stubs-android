@@ -36,6 +36,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -53,6 +54,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hannes.stubs.phone.R
 import com.hannes.stubs.phone.core.BigGamesBar
+import com.hannes.stubs.phone.core.JoinGateway
+import com.hannes.stubs.phone.core.JoinSession
 import com.hannes.stubs.phone.core.OnboardingCatalog
 import com.hannes.stubs.phone.core.OnboardingDraft
 import com.hannes.stubs.phone.core.OnboardingStep
@@ -65,7 +68,6 @@ import com.hannes.stubs.phone.ui.theme.StubsColors
 import com.hannes.stubs.phone.ui.theme.StubsFonts
 import com.hannes.stubs.phone.ui.theme.Wordmark
 import com.hannes.stubs.phone.ui.theme.smokedSurface
-import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,8 +78,12 @@ fun OnboardingScreen(
     onClearSignInError: () -> Unit = {},
     onFinish: (OnboardingDraft) -> Unit,
     onDemoBypass: (() -> Unit)? = null,
+    joinGateway: JoinGateway? = null,
+    onJoined: (JoinSession) -> Unit = {},
+    initialInvite: String? = null,
 ) {
-    val vm = remember { OnboardingViewModel() }
+    val vm = remember { OnboardingViewModel(gateway = joinGateway, onJoined = onJoined, initialInvite = initialInvite) }
+    DisposableEffect(vm) { onDispose { vm.close() } }
     val state by vm.state.collectAsState()
     var showLinkSheet by remember { mutableStateOf(false) }
 
@@ -85,15 +91,9 @@ fun OnboardingScreen(
         vm.back()
     }
 
-    LaunchedEffect(state.step) {
-        if (state.step == OnboardingStep.BUILDING && !state.buildReady) {
-            delay(3_600)
-            vm.markBuildReady()
-        }
-    }
-
     val heroRes = when (state.step) {
         OnboardingStep.WELCOME -> R.drawable.onb_hero_stadium
+        OnboardingStep.INVITE -> R.drawable.onb_hero_stadium
         OnboardingStep.NAME -> R.drawable.onb_hero_floodlights
         OnboardingStep.SPORTS -> state.draft.selectedSports.firstOrNull()?.heroRes ?: R.drawable.onb_hero_soccer
         OnboardingStep.TEAMS -> R.drawable.onb_hero_soccer
@@ -172,6 +172,48 @@ fun OnboardingScreen(
                         }
                     }
 
+                    OnboardingStep.INVITE -> {
+                        Spacer(Modifier.height(48.dp))
+                        StepHeader("INVITE", "YOUR INVITE\nCODE", "It came with the link you were sent. Paste the code, or the whole link.")
+                        Spacer(Modifier.height(24.dp))
+                        val clipboard = LocalClipboardManager.current
+                        OutlinedTextField(
+                            value = state.inviteText,
+                            onValueChange = vm::setInviteText,
+                            label = { Text("Invite code", fontFamily = StubsFonts.Barlow) },
+                            singleLine = true,
+                            enabled = !state.checkingInvite,
+                            isError = state.inviteError != null,
+                            trailingIcon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.ContentPaste,
+                                    contentDescription = "Paste",
+                                    tint = StubsColors.Paper,
+                                    modifier = Modifier.size(20.dp).clickable {
+                                        clipboard.getText()?.text?.trim()?.let { if (it.isNotEmpty()) vm.setInviteText(it) }
+                                    },
+                                )
+                            },
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = StubsColors.Paper,
+                                unfocusedBorderColor = StubsColors.Hairline,
+                                focusedTextColor = StubsColors.Paper,
+                                unfocusedTextColor = StubsColors.Paper,
+                                cursorColor = StubsColors.Red,
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        if (state.inviteError != null) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(state.inviteError!!, fontFamily = StubsFonts.Barlow, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = StubsColors.Red)
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        Text(
+                            "Already joined before? Go back and choose \"I already have a Stubs link\".",
+                            fontFamily = StubsFonts.Barlow, fontSize = 13.sp, color = StubsColors.Muted,
+                        )
+                    }
+
                     OnboardingStep.NAME -> {
                         Spacer(Modifier.height(48.dp))
                         StepHeader("YOUR NAME", "WHAT SHOULD\nI CALL YOU?", "A first name is fine. It names your calendar.")
@@ -247,10 +289,7 @@ fun OnboardingScreen(
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(Modifier.height(12.dp))
-                        val activeKeys = state.draft.selectedSports.map { it.key }.toSet()
-                        val filtered = OnboardingCatalog.teams.filter { t ->
-                            t.sport in activeKeys && (state.teamQuery.isBlank() || t.name.contains(state.teamQuery, ignoreCase = true) || t.league.contains(state.teamQuery, ignoreCase = true))
-                        }
+                        val filtered = vm.visibleTeams()
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             filtered.forEach { team ->
                                 val selected = state.draft.selectedTeams.any { it.id == team.id && it.sport == team.sport }
@@ -369,6 +408,16 @@ fun OnboardingScreen(
                             lead = if (state.buildReady) "Everything you picked is in, and it keeps itself up to date." else "Usually a minute or two.",
                         )
                         Spacer(Modifier.height(22.dp))
+                        if (state.saveError != null) {
+                            Text(state.saveError!!, fontFamily = StubsFonts.Barlow, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = StubsColors.Red)
+                            Spacer(Modifier.height(10.dp))
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.clip(CircleShape).background(StubsColors.Red).clickable { vm.retrySave() }
+                                    .padding(horizontal = 22.dp, vertical = 10.dp),
+                            ) { Text("Try again", fontFamily = StubsFonts.Barlow, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = StubsColors.Paper) }
+                            Spacer(Modifier.height(16.dp))
+                        }
                         BuildingStoryView(draft = state.draft)
                     }
                 }
@@ -378,11 +427,15 @@ fun OnboardingScreen(
             // Bottom CTAs
             val ctaLabel = when (state.step) {
                 OnboardingStep.WELCOME -> "Get started"
+                OnboardingStep.INVITE -> if (state.checkingInvite) "Checking…" else "Continue"
                 OnboardingStep.BUILDING -> if (state.buildReady) "Open my games" else "I'm done, open Stubs"
                 else -> "Continue"
             }
             val canProceed = when (state.step) {
                 OnboardingStep.SPORTS -> state.draft.selectedSports.isNotEmpty()
+                OnboardingStep.INVITE -> state.inviteText.isNotBlank() && !state.checkingInvite
+                OnboardingStep.NAME -> !vm.usesInvite || state.draft.name.isNotBlank()
+                OnboardingStep.BUILDING -> !vm.usesInvite || state.session != null
                 else -> true
             }
 
