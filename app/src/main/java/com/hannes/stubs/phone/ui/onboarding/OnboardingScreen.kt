@@ -560,7 +560,7 @@ private fun FriendLinkSignInSheet(
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Paste your Stubs app link (…/app/#t=…) playlist link, or the 8-character code from another signed-in device. You'll skip setup and jump straight to your games.",
+                text = "Paste your Stubs app link (…/app/#t=…), a playlist link, or the 8-character code from another signed-in device. You'll skip setup and jump straight to your games.",
                 fontFamily = StubsFonts.Barlow,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
@@ -571,7 +571,7 @@ private fun FriendLinkSignInSheet(
             OutlinedTextField(
                 value = linkText,
                 onValueChange = { linkText = it },
-                label = { Text("Your Stubs link or code", fontFamily = StubsFonts.Barlow) },
+                label = { Text("Your Stubs link", fontFamily = StubsFonts.Barlow) },
                 placeholder = { Text("https://…/app/#t=…", fontFamily = StubsFonts.Barlow) },
                 singleLine = true,
                 enabled = !isSigningIn,
