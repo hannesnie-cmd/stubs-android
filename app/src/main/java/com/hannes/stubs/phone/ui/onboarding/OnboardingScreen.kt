@@ -560,7 +560,7 @@ private fun FriendLinkSignInSheet(
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Paste your Stubs app link (…/app/#t=…) or playlist link from when you joined. You'll skip setup and jump straight to your games.",
+                text = "Paste your Stubs app link (…/app/#t=…), a playlist link, or the 8-character code from another signed-in device. You'll skip setup and jump straight to your games.",
                 fontFamily = StubsFonts.Barlow,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
@@ -647,7 +647,7 @@ private fun FriendLinkSignInSheet(
 }
 
 @Composable
-private fun StepHeader(eyebrow: String, title: String, lead: String) {
+internal fun StepHeader(eyebrow: String, title: String, lead: String) {
     Text(
         text = eyebrow,
         fontFamily = StubsFonts.Barlow,

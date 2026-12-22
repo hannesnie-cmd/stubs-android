@@ -22,6 +22,9 @@ object FriendLinkParser {
         }
 
         data class PersonalPlaylist(val url: String) : ExistingSignIn
+
+        /** A one-time code from another signed-in device. */
+        data class PassCode(val code: String) : ExistingSignIn
     }
 
     fun validAppToken(token: String?): Boolean =
@@ -42,6 +45,10 @@ object FriendLinkParser {
     ): ExistingSignIn? {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) return null
+
+        // 0. A typed one-time code (8 characters)
+        val typed = DeviceCodes.normalize(trimmed)
+        if (DeviceCodes.validPass(typed)) return ExistingSignIn.PassCode(typed)
 
         // 1. Bare app token
         if (validAppToken(trimmed)) {
@@ -67,6 +74,12 @@ object FriendLinkParser {
 
         // 3. HTTPS Worker links
         val origin = workerOrigin(trimmed) ?: return null
+
+        // The phone page of a one-time code: https://<worker>/pair/in?c=<code>
+        if (uri.path == "/pair/in") {
+            val code = DeviceCodes.normalize(parseParams(uri.rawQuery)["c"].orEmpty())
+            return if (DeviceCodes.validPass(code)) ExistingSignIn.PassCode(code) else null
+        }
 
         // 3a. Friend app link: https://<worker>/app/#t=<token> or ?t=<token>
         val fragParams = parseParams(uri.rawFragment)

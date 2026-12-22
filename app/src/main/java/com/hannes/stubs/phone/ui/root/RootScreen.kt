@@ -62,6 +62,13 @@ import androidx.compose.ui.unit.sp
 import com.hannes.stubs.phone.core.PhoneTokens
 import com.hannes.stubs.phone.debug.DemoHooks
 import com.hannes.stubs.phone.state.AppTab
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import com.hannes.stubs.phone.state.DeviceSheet
+import com.hannes.stubs.phone.ui.devices.DeviceSheets
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.QrCode
+import androidx.compose.material.icons.rounded.Tv
 import com.hannes.stubs.phone.state.StubsAppViewModel
 import com.hannes.stubs.phone.ui.briefing.BriefingScreen
 import com.hannes.stubs.phone.ui.home.HomeScreen
@@ -216,8 +223,11 @@ fun RootScreen(viewModel: StubsAppViewModel) {
                 updateName = state.updateName,
                 onLoadDemo = if (DemoHooks.isAvailable) ({ viewModel.loadDemoMode() }) else null,
                 onSignOut = viewModel::signOut,
+                onDevice = if (state.isFriendSession && !state.isDemoMode) viewModel::openDeviceSheet else null,
             )
         }
+
+        DeviceSheets(state = state, viewModel = viewModel)
 
         // Launch Splash overlay
         SplashOverlay(
@@ -225,6 +235,25 @@ fun RootScreen(viewModel: StubsAppViewModel) {
             tagline = state.brand.splashTagline,
             onFinished = viewModel::dismissSplash,
         )
+    }
+}
+
+@Composable
+private fun SettingsRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = StubsColors.Paper)
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(title, fontFamily = StubsFonts.Barlow, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = StubsColors.Paper)
+            Text(sub, fontFamily = StubsFonts.Barlow, fontSize = 12.sp, color = StubsColors.Muted)
+        }
     }
 }
 
@@ -323,6 +352,7 @@ private fun SettingsBottomSheet(
     updateName: String? = null,
     onLoadDemo: (() -> Unit)?,
     onSignOut: () -> Unit,
+    onDevice: ((DeviceSheet) -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val clipboard = LocalClipboardManager.current
@@ -347,6 +377,7 @@ private fun SettingsBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 8.dp),
         ) {
@@ -378,7 +409,7 @@ private fun SettingsBottomSheet(
             OutlinedTextField(
                 value = urlInput,
                 onValueChange = { urlInput = it },
-                label = { Text("Stubs app link or playlist URL", fontFamily = StubsFonts.Barlow) },
+                label = { Text("Stubs link or 8-character code", fontFamily = StubsFonts.Barlow) },
                 placeholder = { Text("https://…/app/#t=… or mygames.m3u", fontFamily = StubsFonts.Barlow) },
                 singleLine = true,
                 enabled = !isSigningIn,
@@ -505,6 +536,12 @@ private fun SettingsBottomSheet(
                 }
             }
 
+            if (onDevice != null) {
+                SettingsRow(Icons.Rounded.Groups, "Change teams", "Your sports and teams, the same as when you joined") { onDevice(DeviceSheet.TEAMS) }
+                SettingsRow(Icons.Rounded.Tv, "Connect a TV", "Type the six-character code your TV shows") { onDevice(DeviceSheet.CONNECT_TV) }
+                SettingsRow(Icons.Rounded.QrCode, "Sign in another device", "A one-time code, for 10 minutes") { onDevice(DeviceSheet.PASS) }
+            }
+
             if (settingsLink != null) {
                 val ctx = LocalContext.current
                 Row(
@@ -520,7 +557,7 @@ private fun SettingsBottomSheet(
                     Icon(Icons.Rounded.ContentPaste, contentDescription = null, tint = StubsColors.Paper)
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("Add a watch source & change teams", fontFamily = StubsFonts.Barlow, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = StubsColors.Paper)
+                        Text("Add a watch source", fontFamily = StubsFonts.Barlow, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = StubsColors.Paper)
                         Text("Opens your private Stubs settings page", fontFamily = StubsFonts.Barlow, fontSize = 12.sp, color = StubsColors.Muted)
                     }
                 }
