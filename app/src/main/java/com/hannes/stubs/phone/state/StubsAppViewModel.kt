@@ -54,7 +54,12 @@ data class StubsUiState(
     val updateUrl: String? = null,
     val updateName: String? = null,
     val settingsLink: String? = null,
+    val deviceSheet: DeviceSheet? = null,
+    val pendingLink: DeviceLink? = null,
+    val pendingLinkName: String = "",
 )
+
+enum class DeviceSheet { TEAMS, CONNECT_TV, PASS }
 
 class StubsAppViewModel(
     private val appContext: Context,
@@ -179,9 +184,15 @@ class StubsAppViewModel(
             return
         }
 
+        if (parsed is FriendLinkParser.ExistingSignIn.PassCode) {
+            signInWithPass(parsed.code, onSuccess)
+            return
+        }
+
         val targetUrl = when (parsed) {
             is FriendLinkParser.ExistingSignIn.FriendToken -> parsed.playlistUrl
             is FriendLinkParser.ExistingSignIn.PersonalPlaylist -> parsed.url
+            is FriendLinkParser.ExistingSignIn.PassCode -> return
         }
 
         scope.launch {
@@ -197,6 +208,7 @@ class StubsAppViewModel(
                         store.saveFriendSignIn(parsed.origin, parsed.token)
                     is FriendLinkParser.ExistingSignIn.PersonalPlaylist ->
                         store.savePersonalPlaylist(parsed.url)
+                    is FriendLinkParser.ExistingSignIn.PassCode -> Unit
                 }
 
                 _state.update {
@@ -216,6 +228,7 @@ class StubsAppViewModel(
                         heroArt = art ?: it.heroArt,
                         leagues = leagues ?: it.leagues,
                         errorMessage = null,
+                        settingsLink = store.settingsLink,
                     )
                 }
                 showToast("Signed in to your Stubs")
@@ -230,6 +243,94 @@ class StubsAppViewModel(
                 }
                 _state.update { it.copy(isSigningIn = false, signInError = msg) }
             }
+        }
+    }
+
+    // --- a signed-in device (SPEC v11 "Any signed-in device") ------------------------------------------------------
+
+    val devices = DeviceApi(client)
+
+    /** (origin, app token) when this phone is signed in to a friend's Stubs. */
+    fun signedIn(): Pair<String, String>? {
+        val origin = store.friendOrigin ?: return null
+        val token = store.friendToken ?: return null
+        return origin to token
+    }
+
+    private fun signInWithPass(code: String, onSuccess: (() -> Unit)?) {
+        val origin = FriendLinkParser.workerOrigin(BrandDefaults.DEFAULT_WORKER_ORIGIN) ?: return
+        scope.launch {
+            _state.update { it.copy(isSigningIn = true, signInError = null) }
+            runCatching { devices.redeem(origin, code) }
+                .onSuccess { token ->
+                    // saved at once, as on iPhone: the code is used up, and a brand-new token can take a moment to work
+                    store.saveFriendSignIn(origin, token)
+                    _state.update {
+                        it.copy(
+                            playlistUrl = store.activePlaylistUrl.orEmpty(), isConnected = true, isFriendSession = true,
+                            isDemoMode = false, showOnboarding = false, showSettingsSheet = false, isSigningIn = false,
+                            signInError = null, settingsLink = null, games = emptyList(), leagues = null,
+                        )
+                    }
+                    showToast("Signed in to your Stubs")
+                    refreshAll()
+                    onSuccess?.invoke()
+                }
+                .onFailure { e ->
+                    _state.update { it.copy(isSigningIn = false, signInError = DeviceApi.message(e)) }
+                    showToast(DeviceApi.message(e))
+                }
+        }
+    }
+
+    fun openDeviceSheet(sheet: DeviceSheet) {
+        _state.update { it.copy(deviceSheet = sheet, showSettingsSheet = false) }
+    }
+
+    fun closeDeviceSheet() {
+        _state.update { it.copy(deviceSheet = null) }
+    }
+
+    fun teamsSaved() {
+        closeDeviceSheet()
+        showToast("Saved. Your games update in a minute or two.")
+        refreshAll()
+    }
+
+    fun dismissPendingLink() {
+        _state.update { it.copy(pendingLink = null, pendingLinkName = "") }
+    }
+
+    /** The yes behind a stubs:// link. */
+    fun confirmPendingLink() {
+        val link = _state.value.pendingLink ?: return
+        dismissPendingLink()
+        when (link) {
+            is DeviceLink.SignIn -> signInWithPass(link.code, null)
+            is DeviceLink.PairTv -> {
+                val (origin, token) = signedIn() ?: return
+                scope.launch {
+                    runCatching { devices.pairTv(origin, link.code, token) }
+                        .onSuccess { showToast("Your TV is connecting. Usually a few seconds.") }
+                        .onFailure { showToast(DeviceApi.message(it)) }
+                }
+            }
+        }
+    }
+
+    private fun askAbout(link: DeviceLink) {
+        if (link is DeviceLink.SignIn) {
+            _state.update { it.copy(pendingLink = link, showSettingsSheet = false) }
+            return
+        }
+        val (origin, token) = signedIn() ?: run {
+            showToast("Sign in to your Stubs first, then scan the TV again.")
+            return
+        }
+        scope.launch {
+            runCatching { devices.settings(origin, token).second }
+                .onSuccess { name -> _state.update { it.copy(pendingLink = link, pendingLinkName = name, showSettingsSheet = false) } }
+                .onFailure { showToast(DeviceApi.message(it)) }
         }
     }
 
@@ -279,6 +380,7 @@ class StubsAppViewModel(
 
     fun handleIncomingUri(uri: Uri) {
         val raw = uri.toString()
+        DeviceLink.parse(raw)?.let { askAbout(it); return }
         // An invite link (https://<worker>/join?code=…) opens the join flow with the code filled in.
         if (uri.path.orEmpty().trimEnd('/') == "/join" && JoinApi.parseInviteInput(raw) != null && !store.isFriendSession) {
             _state.update { it.copy(pendingInvite = raw, showOnboarding = true, showSettingsSheet = false) }

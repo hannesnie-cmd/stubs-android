@@ -75,6 +75,8 @@ class StubsStore(context: Context) {
             .putString(KEY_FRIEND_ORIGIN, origin)
             .putString(KEY_FRIEND_TOKEN, token)
             .remove(KEY_PLAYLIST_URL)
+            .remove(KEY_FRIEND_ID)          // a join writes them again right after; another sign-in has no settings link
+            .remove(KEY_FRIEND_SIG)
             .putBoolean(KEY_ONBOARDED, true)
             .apply()
     }
