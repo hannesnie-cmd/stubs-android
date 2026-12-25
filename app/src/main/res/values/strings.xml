@@ -3,4 +3,5 @@
     <string name="app_name">Stubs</string>
     <string name="reminder_channel_name">Game reminders</string>
     <string name="reminder_channel_desc">Alerts before kick-off for games you asked to be reminded about.</string>
+    <string name="widget_desc">Your next game, counting down.</string>
 </resources>

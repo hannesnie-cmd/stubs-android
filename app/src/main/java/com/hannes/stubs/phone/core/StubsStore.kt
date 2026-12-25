@@ -70,6 +70,42 @@ class StubsStore(context: Context) {
         get() = prefs.getStringSet(KEY_REMINDED_IDS, emptySet()).orEmpty()
         set(value) = prefs.edit().putStringSet(KEY_REMINDED_IDS, value).apply()
 
+    var alwaysOnEnabled: Boolean
+        get() = prefs.getBoolean(KEY_ALWAYS_ON_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_ALWAYS_ON_ENABLED, value).apply()
+
+    var alwaysOnOfferDismissed: Boolean
+        get() = prefs.getBoolean(KEY_ALWAYS_ON_DISMISSED, false)
+        set(value) = prefs.edit().putBoolean(KEY_ALWAYS_ON_DISMISSED, value).apply()
+
+    var watchedTvChannels: List<String>
+        get() = prefs.getString(KEY_WATCHED_TV, "").orEmpty().split(",").filter { it.isNotBlank() }.take(3)
+        set(value) = prefs.edit().putString(KEY_WATCHED_TV, value.take(3).joinToString(",")).apply()
+
+    var lastTvLang: String?
+        get() = prefs.getString(KEY_LAST_TV_LANG, null)?.takeIf { it.isNotBlank() }
+        set(value) = prefs.edit().putString(KEY_LAST_TV_LANG, value).apply()
+
+    var watchedHighlightIds: Set<String>
+        get() = prefs.getStringSet(KEY_WATCHED_HIGHLIGHTS, emptySet()).orEmpty()
+        set(value) = prefs.edit().putStringSet(KEY_WATCHED_HIGHLIGHTS, value).apply()
+
+    var reminderChoices: ReminderChoices
+        get() {
+            val raw = prefs.getString(KEY_REMINDER_CHOICES, null)
+            return if (raw != null) ReminderChoices.fromJson(raw)
+            else ReminderPlanner.migrateLegacy(remindedIds, ReminderChoices())
+        }
+        set(value) = prefs.edit().putString(KEY_REMINDER_CHOICES, value.toJson()).apply()
+
+    var playerShowStats: Boolean
+        get() = prefs.getBoolean(KEY_PLAYER_STATS, false)
+        set(value) = prefs.edit().putBoolean(KEY_PLAYER_STATS, value).apply()
+
+    var addonLinksJson: String?
+        get() = prefs.getString(KEY_ADDON_LINKS, null)
+        set(value) = prefs.edit().putString(KEY_ADDON_LINKS, value).apply()
+
     fun saveFriendSignIn(origin: String, token: String) {
         prefs.edit()
             .putString(KEY_FRIEND_ORIGIN, origin)
@@ -126,5 +162,13 @@ class StubsStore(context: Context) {
         private const val KEY_HIDE_SPOILERS = "hide_spoilers"
         private const val KEY_ONBOARDED = "onboarded"
         private const val KEY_REMINDED_IDS = "reminded_ids"
+        private const val KEY_ALWAYS_ON_ENABLED = "always_on_enabled"
+        private const val KEY_ALWAYS_ON_DISMISSED = "always_on_dismissed"
+        private const val KEY_WATCHED_TV = "watched_tv_channels"
+        private const val KEY_LAST_TV_LANG = "last_tv_lang"
+        private const val KEY_WATCHED_HIGHLIGHTS = "watched_highlights"
+        private const val KEY_REMINDER_CHOICES = "reminder_choices_json"
+        private const val KEY_PLAYER_STATS = "player_show_stats"
+        private const val KEY_ADDON_LINKS = "addon_links_json"
     }
 }

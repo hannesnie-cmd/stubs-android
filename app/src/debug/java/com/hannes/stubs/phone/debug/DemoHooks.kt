@@ -213,6 +213,78 @@ object DemoHooks {
                                 why = "Champions League spots separated by one point.",
                             )
                         ),
+                        LgItem.Slot(
+                            LgSlot(
+                                id = "demo-bl1-slot",
+                                league = "ger.1",
+                                kickoff = tomorrow1,
+                                end = tomorrow1.plusSeconds(110 * 60),
+                                konferenz = LgKonferenz(
+                                    window = "bl1-sat-1530",
+                                    label = "Bundesliga Konferenz",
+                                    play = "",
+                                    inIptv = true,
+                                ),
+                                games = listOf(
+                                    LgGame(
+                                        id = "demo-slot-1",
+                                        league = "ger.1",
+                                        kickoff = tomorrow1,
+                                        end = tomorrow1.plusSeconds(110 * 60),
+                                        home = LgSide("FCU", "1. FC Union Berlin", "Union", 0xFFEB1923, null),
+                                        away = LgSide("RBL", "RB Leipzig", "Leipzig", 0xFFDD0741, null),
+                                        tier = "worth_it",
+                                        stakes = "europe",
+                                    ),
+                                    LgGame(
+                                        id = "demo-slot-2",
+                                        league = "ger.1",
+                                        kickoff = tomorrow1,
+                                        end = tomorrow1.plusSeconds(110 * 60),
+                                        home = LgSide("SCF", "SC Freiburg", "Freiburg", 0xFF3C3C3C, null),
+                                        away = LgSide("BMG", "Borussia Mönchengladbach", "Gladbach", 0xFF1D9053, null),
+                                        tier = "worth_it",
+                                    ),
+                                    LgGame(
+                                        id = "demo-slot-3",
+                                        league = "ger.1",
+                                        kickoff = tomorrow1,
+                                        end = tomorrow1.plusSeconds(110 * 60),
+                                        home = LgSide("VFB", "VfB Stuttgart", "Stuttgart", 0xFFE32219, null),
+                                        away = LgSide("WOB", "VfL Wolfsburg", "Wolfsburg", 0xFF65B32E, null),
+                                    ),
+                                ),
+                                face = 3,
+                                more = 0,
+                            )
+                        ),
+                    ),
+                ),
+                LgRow(
+                    slug = "ita.1",
+                    label = "Serie A",
+                    logo = "$ASSET_BASE/sa-logo.png",
+                    mine = false,
+                    worth = 0,
+                    back = BerlinTime.localDay(now).plusDays(12),
+                    items = emptyList(),
+                    pause = LgBreak(
+                        kind = LgBreak.Kind.WINTER,
+                        last = BerlinTime.localDay(now).minusDays(4),
+                        nextRound = "Matchday 19",
+                        first = listOf(
+                            LgGame(
+                                id = "demo-sa-back-1",
+                                league = "ita.1",
+                                kickoff = now.plusSeconds(12L * 86_400),
+                                end = now.plusSeconds(12L * 86_400 + 6600),
+                                home = LgSide("INT", "Inter Milan", "Inter", 0xFF0068A8, null),
+                                away = LgSide("MIL", "AC Milan", "Milan", 0xFFFB090B, null),
+                                round = "Matchday 19",
+                                tier = "make_time",
+                                stakes = "derby",
+                            )
+                        ),
                     ),
                 ),
                 LgRow(
@@ -346,8 +418,22 @@ object DemoHooks {
             tabs = emptyList(),
         )
 
+        val demoWindows = listOf(
+            GameWindow(
+                id = "win-bl1-demo",
+                competition = "ger.1",
+                label = "Bundesliga Konferenz",
+                start = liveStart,
+                end = liveEnd,
+                children = listOf("espn-704512", "demo-slot-1", "demo-slot-2"),
+                worth = WindowWorth(score = 9.0, reasons = listOf("Title race", "3 games")),
+                rootFor = emptyList(),
+                copies = listOf(Channel("Sky Sport Konferenz HD", STREAM_DE, lang = "de", quality = "fhd")),
+            )
+        )
+
         return DemoBundle(
-            loaded = LoadedGames(games = games, fromJson = true, home = homeBlock),
+            loaded = LoadedGames(games = games, fromJson = true, windows = demoWindows, home = homeBlock),
             heroArt = heroArt,
             leagues = leagues,
             tables = tables,

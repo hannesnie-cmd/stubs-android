@@ -648,14 +648,20 @@ private fun FriendLinkSignInSheet(
 
 @Composable
 internal fun StepHeader(eyebrow: String, title: String, lead: String) {
-    Text(
-        text = eyebrow,
-        fontFamily = StubsFonts.Barlow,
-        fontWeight = FontWeight.Bold,
-        fontSize = 12.sp,
-        letterSpacing = 1.4.sp,
-        color = StubsColors.Red,
-    )
+    androidx.compose.foundation.layout.Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        com.hannes.stubs.phone.ui.theme.Slashes(count = 3, height = 10.dp)
+        Text(
+            text = eyebrow,
+            fontFamily = StubsFonts.Barlow,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp,
+            letterSpacing = 1.4.sp,
+            color = StubsColors.Paper,
+        )
+    }
     Spacer(Modifier.height(8.dp))
     Text(
         text = title,

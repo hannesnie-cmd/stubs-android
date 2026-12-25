@@ -4,8 +4,10 @@ import android.content.Context
 import android.net.Uri
 import com.hannes.stubs.phone.core.*
 import com.hannes.stubs.phone.debug.DemoHooks
+import com.hannes.stubs.phone.widget.NextGameWidgetProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,9 +49,12 @@ data class StubsUiState(
     val showSettingsSheet: Boolean = false,
     val hideSpoilers: Boolean = false,
     val remindedIds: Set<String> = emptySet(),
+    val reminderChoices: ReminderChoices = ReminderChoices(),
     val displayName: String = "",
     val playlistUrl: String = "",
     val activePlayerGame: Game? = null,
+    val activeAlwaysOnCard: OnCard? = null,
+    val gameMenuTarget: Game? = null,
     val pendingInvite: String? = null,
     val updateUrl: String? = null,
     val updateName: String? = null,
@@ -57,24 +62,47 @@ data class StubsUiState(
     val deviceSheet: DeviceSheet? = null,
     val pendingLink: DeviceLink? = null,
     val pendingLinkName: String = "",
+    val alwaysOnEnabled: Boolean = false,
+    val alwaysOnOfferDismissed: Boolean = false,
+    val lineUp: LineUp? = null,
+    val highlights: List<Highlight> = emptyList(),
+    val watchedHighlights: Set<String> = emptySet(),
+    val watchedTvChannels: List<String> = emptyList(),
+    val lastTvLang: String? = null,
+    val interests: List<OnInterest> = emptyList(),
+    val interestsFailed: Boolean = false,
+    val addonLinks: List<AddonLink> = emptyList(),
+    val liveCountdownGameId: String? = null,
+    val showPlayerStats: Boolean = false,
 )
 
 enum class DeviceSheet { TEAMS, CONNECT_TV, PASS }
 
 class StubsAppViewModel(
     private val appContext: Context,
-    private val store: StubsStore,
-    private val client: StubsClient,
+    val store: StubsStore,
+    val client: StubsClient,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var interestsSaveJob: Job? = null
+    private val pendingInterestChanges = mutableMapOf<String, String>()
+
     private val _state = MutableStateFlow(
         StubsUiState(
             hideSpoilers = store.hideSpoilers,
             remindedIds = store.remindedIds,
+            reminderChoices = store.reminderChoices,
             displayName = store.displayName.orEmpty(),
             playlistUrl = store.activePlaylistUrl.orEmpty(),
             isFriendSession = store.isFriendSession,
             settingsLink = store.settingsLink,
+            alwaysOnEnabled = store.alwaysOnEnabled,
+            alwaysOnOfferDismissed = store.alwaysOnOfferDismissed,
+            watchedTvChannels = store.watchedTvChannels,
+            lastTvLang = store.lastTvLang,
+            watchedHighlights = store.watchedHighlightIds,
+            showPlayerStats = store.playerShowStats,
+            addonLinks = store.addonLinksJson?.let(AddonService::parseAddonLinks).orEmpty(),
         )
     )
     val state: StateFlow<StubsUiState> = _state.asStateFlow()
@@ -126,6 +154,10 @@ class StubsAppViewModel(
 
     fun dismissSplash() {
         _state.update { it.copy(showSplash = false) }
+    }
+
+    fun replaySplash() {
+        _state.update { it.copy(showSettingsSheet = false, showSplash = true) }
     }
 
     fun selectTab(tab: AppTab) {
@@ -336,6 +368,9 @@ class StubsAppViewModel(
 
     fun loadDemoMode() {
         val demo = DemoHooks.loadDemoBundle(appContext) ?: return
+        val myClubs = MyTeams.derive(demo.loaded.games).mapNotNull { it.id }.toSet()
+        val artWithClubs = demo.heroArt.copy(myClubs = myClubs)
+        val demoLineUp = loadPackedLineUp()
         _state.update {
             it.copy(
                 isConnected = true,
@@ -347,13 +382,43 @@ class StubsAppViewModel(
                 games = demo.loaded.games,
                 windows = demo.loaded.windows,
                 homeBlock = demo.loaded.home,
-                heroArt = demo.heroArt,
+                heroArt = artWithClubs,
                 leagues = demo.leagues,
                 tablesBySlug = demo.tables,
                 briefingsByGameId = demo.briefings,
+                lineUp = it.lineUp ?: demoLineUp,
+                interests = demoLineUp?.interests.orEmpty().ifEmpty { defaultDemoInterests() },
+                alwaysOnEnabled = true,
                 errorMessage = null,
             )
         }
+        syncWidgetAndReminders()
+    }
+
+    private fun loadPackedLineUp(): LineUp? = runCatching {
+        val json = appContext.assets.open("always_on.json").bufferedReader().use { it.readText() }
+        parseLineUp(json)
+    }.getOrNull()
+
+    private fun defaultDemoInterests(): List<OnInterest> = listOf(
+        OnInterest("soccer", listOf("soccer"), OnInterest.State.FAV, false),
+        OnInterest("nfl", listOf("nfl"), OnInterest.State.FAV, false),
+        OnInterest("motorsport", listOf("f1", "motorsport"), OnInterest.State.SOME, false),
+        OnInterest("darts", listOf("darts", "snooker"), OnInterest.State.SOME, false),
+        OnInterest("cycling", listOf("cycling"), OnInterest.State.SOME, false),
+        OnInterest("surfing", listOf("surfing"), OnInterest.State.SOME, false),
+        OnInterest("nba", listOf("nba"), OnInterest.State.SOME, false),
+        OnInterest("nhl", listOf("nhl"), OnInterest.State.SOME, false),
+        OnInterest("tennis", listOf("tennis"), OnInterest.State.SOME, false),
+        OnInterest("golf", listOf("golf"), OnInterest.State.SOME, false),
+    )
+
+    private fun syncWidgetAndReminders() {
+        val st = _state.value
+        val snap = WidgetSnapshot.from(st.games, st.brand)
+        WidgetSnapshot.save(appContext, snap)
+        runCatching { NextGameWidgetProvider.refreshAll(appContext) }
+        runCatching { ReminderScheduler.syncPlanned(appContext, st.games, st.reminderChoices, st.brand) }
     }
 
     fun signOut() {
@@ -376,6 +441,188 @@ class StubsAppViewModel(
     fun toggleSpoilers(hide: Boolean) {
         store.hideSpoilers = hide
         _state.update { it.copy(hideSpoilers = hide) }
+        val url = _state.value.playlistUrl
+        if (url.isNotBlank() && !_state.value.isDemoMode) {
+            scope.launch {
+                val ok = client.postNoSpoilers(url, hide)
+                if (!ok) showToast(_state.value.brand.phoneWord("spoilers_failed"))
+            }
+        }
+    }
+
+    fun toggleAlwaysOn(on: Boolean) {
+        store.alwaysOnEnabled = on
+        if (on) store.alwaysOnOfferDismissed = true
+        _state.update { it.copy(alwaysOnEnabled = on, alwaysOnOfferDismissed = if (on) true else it.alwaysOnOfferDismissed) }
+        if (on && _state.value.lineUp == null) {
+            val url = _state.value.playlistUrl
+            if (_state.value.isDemoMode || url.isBlank()) {
+                val packed = loadPackedLineUp()
+                _state.update { it.copy(lineUp = packed, interests = packed?.interests.orEmpty().ifEmpty { defaultDemoInterests() }) }
+            } else {
+                scope.launch {
+                    val lu = client.loadLineUp(url) ?: loadPackedLineUp()
+                    _state.update { it.copy(lineUp = lu, interests = lu?.interests.orEmpty()) }
+                }
+            }
+        }
+    }
+
+    fun dismissAlwaysOnOffer() {
+        store.alwaysOnOfferDismissed = true
+        _state.update { it.copy(alwaysOnOfferDismissed = true) }
+    }
+
+    fun refreshInterests() {
+        val url = _state.value.playlistUrl
+        if (url.isBlank() || _state.value.isDemoMode) return
+        scope.launch {
+            val lu = client.loadLineUp(url) ?: return@launch
+            _state.update { it.copy(lineUp = lu, interests = lu.interests, interestsFailed = false) }
+        }
+    }
+
+    fun setInterest(id: String?, state: OnInterest.State? = null) {
+        if (id == null) {
+            // Reset to automatic
+            pendingInterestChanges.clear()
+            interestsSaveJob?.cancel()
+            _state.update { st ->
+                st.copy(
+                    interests = st.interests.map { it.copy(chosen = false) },
+                    interestsFailed = false,
+                )
+            }
+            val url = _state.value.playlistUrl
+            if (url.isNotBlank() && !_state.value.isDemoMode) {
+                scope.launch {
+                    val lu = client.postInterests(url, emptyMap())
+                    if (lu != null) _state.update { it.copy(lineUp = lu, interests = lu.interests, interestsFailed = false) }
+                    else _state.update { it.copy(interestsFailed = true) }
+                }
+            }
+            return
+        }
+        val next = state ?: return
+        _state.update { st ->
+            val updated = st.interests.map { if (it.id == id) it.copy(state = next, chosen = true) else it }
+            st.copy(
+                interests = updated,
+                lineUp = st.lineUp?.copy(interests = updated),
+                interestsFailed = false,
+            )
+        }
+        pendingInterestChanges[id] = next.raw
+        interestsSaveJob?.cancel()
+        interestsSaveJob = scope.launch {
+            delay(500)
+            val batch = pendingInterestChanges.toMap()
+            pendingInterestChanges.clear()
+            val url = _state.value.playlistUrl
+            if (url.isNotBlank() && !_state.value.isDemoMode) {
+                val lu = client.postInterests(url, batch)
+                if (lu != null) _state.update { it.copy(lineUp = lu, interests = lu.interests, interestsFailed = false) }
+                else _state.update { it.copy(interestsFailed = true) }
+            }
+        }
+    }
+
+    fun recordWatchedTvChannel(channelId: String, lang: String? = null) {
+        val updated = onWatched(_state.value.watchedTvChannels, channelId)
+        store.watchedTvChannels = updated
+        if (!lang.isNullOrBlank()) store.lastTvLang = lang
+        _state.update { it.copy(watchedTvChannels = updated, lastTvLang = lang ?: it.lastTvLang) }
+    }
+
+    fun markHighlightWatched(highlightId: String) {
+        val updated = _state.value.watchedHighlights + highlightId
+        store.watchedHighlightIds = updated
+        _state.update { it.copy(watchedHighlights = updated) }
+    }
+
+    fun setPlayerShowStats(on: Boolean) {
+        store.playerShowStats = on
+        _state.update { it.copy(showPlayerStats = on) }
+    }
+
+    fun onSports(now: Instant = Instant.now()): List<OnSport> {
+        val st = _state.value
+        val cards = onCards(
+            lineUp = st.lineUp,
+            words = AlwaysWords(st.brand.alwaysOn),
+            games = st.games,
+            highlights = st.highlights,
+            watchedHighlights = st.watchedHighlights,
+            brand = st.brand,
+            now = now,
+            tvWatched = st.watchedTvChannels,
+            lang = st.lastTvLang,
+        )
+        return onSports(cards, st.interests.ifEmpty { st.lineUp?.interests.orEmpty() }, AlwaysWords(st.brand.alwaysOn))
+    }
+
+    fun onTvChannels(now: Instant = Instant.now()): List<OnCard> {
+        val st = _state.value
+        val cards = onCards(
+            lineUp = st.lineUp,
+            words = AlwaysWords(st.brand.alwaysOn),
+            games = st.games,
+            highlights = st.highlights,
+            watchedHighlights = st.watchedHighlights,
+            brand = st.brand,
+            now = now,
+            tvWatched = st.watchedTvChannels,
+            lang = st.lastTvLang,
+        )
+        return cards.filter { it.tv }
+    }
+
+    fun launchAlwaysOn(card: OnCard) {
+        if (card.tv) {
+            recordWatchedTvChannel(card.channel, card.copies.firstOrNull()?.lang)
+            onGameOf(card)?.let(::launchPlayer)
+        } else if (card.items.isNotEmpty()) {
+            _state.update { it.copy(activeAlwaysOnCard = card) }
+        }
+    }
+
+    fun clearActiveAlwaysOn() {
+        _state.update { it.copy(activeAlwaysOnCard = null) }
+    }
+
+    fun openGameMenu(game: Game) {
+        _state.update { it.copy(gameMenuTarget = game) }
+    }
+
+    fun closeGameMenu() {
+        _state.update { it.copy(gameMenuTarget = null) }
+    }
+
+    fun updateReminderChoices(choices: ReminderChoices) {
+        store.reminderChoices = choices
+        store.remindedIds = choices.remindGames
+        _state.update { it.copy(reminderChoices = choices, remindedIds = choices.remindGames) }
+        syncWidgetAndReminders()
+    }
+
+    fun toggleLineupPing(game: Game) {
+        val c = _state.value.reminderChoices
+        val next = if (game.tvgId in c.lineupGames) c.copy(lineupGames = c.lineupGames - game.tvgId)
+        else c.copy(lineupGames = c.lineupGames + game.tvgId)
+        updateReminderChoices(next)
+        showToast(if (game.tvgId in next.lineupGames) "Line-ups alert set" else "Line-ups alert removed")
+    }
+
+    fun toggleLiveCountdown(game: Game) {
+        if (_state.value.liveCountdownGameId == game.tvgId) {
+            LiveCountdownManager.stop(appContext)
+            _state.update { it.copy(liveCountdownGameId = null) }
+            showToast("Live countdown stopped")
+        } else {
+            LiveCountdownManager.start(appContext, game, _state.value.brand)
+            _state.update { it.copy(liveCountdownGameId = game.tvgId) }
+            showToast("Live countdown started")
+        }
     }
 
     fun handleIncomingUri(uri: Uri) {
@@ -414,8 +661,13 @@ class StubsAppViewModel(
             runCatching {
                 val loaded = client.loadGames(url)
                 val brand = client.loadBrand(url, _state.value.brand)
-                val art = client.loadHeroArt(url)
+                val art = client.loadHeroArt(url)?.copy(myClubs = MyTeams.derive(loaded.games).mapNotNull { it.id }.toSet())
                 val leagues = runCatching { client.loadLeagues(url) }.getOrNull()
+                val highlights = client.loadHighlights(url)
+                val addons = client.loadAddonLinks(url)
+                val lineUp = if (_state.value.alwaysOnEnabled) client.loadLineUp(url) ?: loadPackedLineUp() else _state.value.lineUp
+                val serverSpoilers = client.loadNoSpoilers(url)
+                if (serverSpoilers != null) store.hideSpoilers = serverSpoilers
                 _state.update {
                     it.copy(
                         games = loaded.games,
@@ -424,9 +676,15 @@ class StubsAppViewModel(
                         brand = brand,
                         heroArt = art ?: it.heroArt,
                         leagues = leagues ?: it.leagues,
+                        highlights = highlights.ifEmpty { it.highlights },
+                        addonLinks = addons,
+                        lineUp = lineUp,
+                        interests = lineUp?.interests ?: it.interests,
+                        hideSpoilers = serverSpoilers ?: it.hideSpoilers,
                         isRefreshing = false,
                     )
                 }
+                syncWidgetAndReminders()
             }.onFailure { err ->
                 _state.update {
                     it.copy(
@@ -516,18 +774,27 @@ class StubsAppViewModel(
 
     fun toggleReminder(game: Game) {
         val current = _state.value.remindedIds
+        val choices = _state.value.reminderChoices
         val updated = if (game.tvgId in current) {
             ReminderScheduler.cancelReminder(appContext, game.tvgId)
             showToast("Reminder removed")
             current - game.tvgId
         } else {
-            ReminderScheduler.scheduleReminder(appContext, game, 15L)
-            val timeStr = game.kickoff?.minusSeconds(15 * 60)?.let { BerlinTime.clock(it) } ?: "before kick-off"
+            val lead = choices.leadMinutes.toLong()
+            ReminderScheduler.scheduleReminder(appContext, game, lead)
+            val timeStr = game.kickoff?.minusSeconds(lead * 60)?.let { BerlinTime.clock(it) } ?: "before kick-off"
             showToast("Reminder set · $timeStr")
             current + game.tvgId
         }
+        val nextChoices = choices.copy(remindGames = updated)
         store.remindedIds = updated
-        _state.update { it.copy(remindedIds = updated) }
+        store.reminderChoices = nextChoices
+        _state.update { it.copy(remindedIds = updated, reminderChoices = nextChoices) }
+    }
+
+    fun openGameById(gameId: String) {
+        val game = _state.value.games.firstOrNull { it.tvgId == gameId } ?: return
+        openBriefing(game)
     }
 
     fun launchPlayer(game: Game) {

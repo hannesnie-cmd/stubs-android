@@ -48,6 +48,15 @@
 
         <activity
             android:name=".ui.player.PlayerActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:supportsPictureInPicture="true"
+            android:theme="@style/Theme.Stubs.Player" />
+
+        <activity
+            android:name=".ui.player.AlwaysOnPlayerActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
             android:exported="false"
             android:launchMode="singleTask"
@@ -56,5 +65,20 @@
         <receiver
             android:name=".core.ReminderScheduler$ReminderReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".core.LiveCountdownManager$StopReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".widget.NextGameWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/next_game_widget_info" />
+        </receiver>
     </application>
 </manifest>

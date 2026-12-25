@@ -1,0 +1,492 @@
+{
+ "v": 1,
+ "channels": [
+  {
+   "id": "darts",
+   "kind": "youtube",
+   "play": "embed",
+   "sport": "darts",
+   "cover": "darts",
+   "videos": [
+    {
+     "id": "qOEBNXOosr0",
+     "words": "walk_ons",
+     "minutes": 37
+    },
+    {
+     "id": "6BbY-xvIgfw",
+     "words": "nine_darters",
+     "minutes": 20
+    },
+    {
+     "id": "-TdTly5brOw",
+     "words": "walk_ons_last",
+     "minutes": 21
+    },
+    {
+     "id": "LYM8R6c85ZI",
+     "words": "walk_ons_ever",
+     "minutes": 11
+    }
+   ]
+  },
+  {
+   "id": "week",
+   "kind": "week",
+   "play": "app",
+   "sport": "any",
+   "cover": "club",
+   "videos": []
+  },
+  {
+   "id": "clubs",
+   "kind": "clubs",
+   "play": "embed",
+   "sport": "any",
+   "cover": "club",
+   "videos": []
+  },
+  {
+   "id": "added",
+   "kind": "youtube",
+   "play": "embed",
+   "sport": "soccer",
+   "cover": "comp:premier-league",
+   "videos": [
+    {
+     "id": "AajgdVh6jD4",
+     "words": "added_90",
+     "minutes": 89
+    },
+    {
+     "id": "3pIb3stC-Zk",
+     "words": "last_minute",
+     "minutes": 20
+    },
+    {
+     "id": "L_SYJ3aJrK0",
+     "words": "every_minute",
+     "minutes": 32
+    },
+    {
+     "id": "F3Bf51S9wNw",
+     "words": "unforgettable",
+     "minutes": 20
+    }
+   ]
+  },
+  {
+   "id": "surf",
+   "kind": "youtube",
+   "play": "embed",
+   "sport": "surfing",
+   "cover": "surf",
+   "videos": [
+    {
+     "id": "gK6zBw7_110",
+     "words": "pipe_film",
+     "minutes": 44
+    },
+    {
+     "id": "RcWdHaF6oiI",
+     "words": "best_waves",
+     "minutes": 30
+    },
+    {
+     "id": "XmITlCq6e_M",
+     "words": "pipe_waves",
+     "minutes": 35
+    },
+    {
+     "id": "xHrTXz2ld6E",
+     "words": "perfect_tens",
+     "minutes": 11
+    }
+   ]
+  },
+  {
+   "id": "nfl",
+   "kind": "youtube",
+   "play": "embed",
+   "sport": "nfl",
+   "cover": "comp:nfl",
+   "videos": [
+    {
+     "id": "d0qnBayGNmw",
+     "words": "tillman",
+     "minutes": 48
+    },
+    {
+     "id": "_Ukv4m14FsM",
+     "words": "qb_tiers",
+     "minutes": 24
+    },
+    {
+     "id": "m6b5h-jI9u8",
+     "words": "cooper",
+     "minutes": 28
+    },
+    {
+     "id": "FjJMSCnGSlc",
+     "words": "bad",
+     "minutes": 17
+    },
+    {
+     "id": "G3Rw6JQPyeM",
+     "words": "madden",
+     "minutes": 51
+    }
+   ]
+  },
+  {
+   "id": "race",
+   "kind": "youtube",
+   "play": "embed",
+   "sport": "motorsport",
+   "cover": "race",
+   "videos": [
+    {
+     "id": "3Gexr7_e4Is",
+     "words": "hardest_race",
+     "minutes": 42
+    },
+    {
+     "id": "T2QIL4HlufQ",
+     "words": "rally_hour",
+     "minutes": 60
+    },
+    {
+     "id": "lFs7sXz_TsA",
+     "words": "off_road",
+     "minutes": 15
+    },
+    {
+     "id": "AbdCDPMf2hs",
+     "words": "fastest",
+     "minutes": 14
+    },
+    {
+     "id": "2XxBHNpaqok",
+     "words": "rally_stages",
+     "minutes": 11
+    }
+   ]
+  },
+  {
+   "id": "hoops",
+   "kind": "youtube",
+   "play": "embed",
+   "sport": "nba",
+   "cover": "court",
+   "videos": [
+    {
+     "id": "Y9uHYYftdV0",
+     "words": "plays_25",
+     "minutes": 33
+    },
+    {
+     "id": "t22flliJLTQ",
+     "words": "plays_decade",
+     "minutes": 31
+    },
+    {
+     "id": "ujGSt-93qZo",
+     "words": "dunks",
+     "minutes": 25
+    },
+    {
+     "id": "B0pYDrb_nzI",
+     "words": "crossovers",
+     "minutes": 24
+    }
+   ]
+  },
+  {
+   "id": "talk",
+   "kind": "youtube",
+   "play": "embed",
+   "sport": "soccer",
+   "cover": "comp:bundesliga",
+   "videos": [
+    {
+     "id": "LHbT5BWZP7M",
+     "words": "doppelpass_rows",
+     "minutes": 12
+    },
+    {
+     "id": "tJLdZlTVDzo",
+     "words": "doppelpass_cult",
+     "minutes": 9
+    },
+    {
+     "id": "TNEORADGiRM",
+     "words": "gerland",
+     "minutes": 71
+    },
+    {
+     "id": "hEhTpTyCDXQ",
+     "words": "mattuschka",
+     "minutes": 70
+    },
+    {
+     "id": "c71XccHfQVc",
+     "words": "addo",
+     "minutes": 98
+    },
+    {
+     "id": "0b8ITBwKQ3s",
+     "words": "como",
+     "minutes": 15
+    }
+   ]
+  },
+  {
+   "id": "climb",
+   "kind": "youtube",
+   "play": "embed",
+   "sport": "cycling",
+   "cover": "climb",
+   "videos": [
+    {
+     "id": "n-gG7J9w7rY",
+     "words": "ride_300",
+     "minutes": 51
+    },
+    {
+     "id": "X1oNnYC4Rhc",
+     "words": "andes",
+     "minutes": 66
+    },
+    {
+     "id": "yyjL27aejaA",
+     "words": "extreme_race",
+     "minutes": 61
+    },
+    {
+     "id": "wQrPp6kcd9E",
+     "words": "epic_rides",
+     "minutes": 134
+    }
+   ]
+  },
+  {
+   "id": "snow",
+   "kind": "youtube",
+   "play": "embed",
+   "sport": "snow",
+   "cover": "snow",
+   "videos": [
+    {
+     "id": "r4N3CAJj0RY",
+     "words": "snow_paved",
+     "minutes": 42
+    },
+    {
+     "id": "f1v-L6vhfig",
+     "words": "snow_cant_not",
+     "minutes": 57
+    },
+    {
+     "id": "axNnKy-jfWw",
+     "words": "snow_chamonix",
+     "minutes": 33
+    },
+    {
+     "id": "fbqHK8i-HdA",
+     "words": "snow_ultimate",
+     "minutes": 10
+    },
+    {
+     "id": "dfg_cLwwiZc",
+     "words": "snow_roots",
+     "minutes": 47
+    },
+    {
+     "id": "UGdif-dwu-8",
+     "words": "snow_crow",
+     "minutes": 32
+    }
+   ]
+  },
+  {
+   "id": "wild",
+   "kind": "youtube",
+   "play": "embed",
+   "sport": "adventure",
+   "cover": "wild",
+   "videos": [
+    {
+     "id": "vPUn6QzJzO4",
+     "words": "wild_iceberg",
+     "minutes": 32
+    },
+    {
+     "id": "cRienev1J3Q",
+     "words": "wild_wingsuit",
+     "minutes": 13
+    },
+    {
+     "id": "4sqjwonRgKM",
+     "words": "wild_flugtag",
+     "minutes": 50
+    },
+    {
+     "id": "xNT5Xycy9po",
+     "words": "wild_monkey",
+     "minutes": 18
+    },
+    {
+     "id": "u3ydV2RVJvc",
+     "words": "wild_skate",
+     "minutes": 17
+    },
+    {
+     "id": "G0ydCssEd_8",
+     "words": "wild_soapbox",
+     "minutes": 61
+    }
+   ]
+  },
+  {
+   "id": "tennis",
+   "kind": "youtube",
+   "play": "embed",
+   "sport": "tennis",
+   "cover": "clay",
+   "videos": [
+    {
+     "id": "IQEMF7JjP98",
+     "words": "tennis_shots",
+     "minutes": 62
+    },
+    {
+     "id": "s9M5LD2wmwk",
+     "words": "tennis_funny",
+     "minutes": 20
+    },
+    {
+     "id": "wocXhnCLFQw",
+     "words": "tennis_iq",
+     "minutes": 11
+    },
+    {
+     "id": "MH3Z4tjFhYM",
+     "words": "tennis_laughs",
+     "minutes": 15
+    }
+   ]
+  },
+  {
+   "id": "golf",
+   "kind": "youtube",
+   "play": "embed",
+   "sport": "golf",
+   "cover": "green",
+   "videos": [
+    {
+     "id": "3f_fPVRCCeg",
+     "words": "golf_hour",
+     "minutes": 60
+    },
+    {
+     "id": "S6FdNjLBjAg",
+     "words": "golf_crazy",
+     "minutes": 29
+    },
+    {
+     "id": "sX91lt3ft9Y",
+     "words": "golf_drive",
+     "minutes": 28
+    },
+    {
+     "id": "F5BhAjmSi84",
+     "words": "golf_unlucky",
+     "minutes": 24
+    },
+    {
+     "id": "DgYBzVTCWtQ",
+     "words": "golf_lucky",
+     "minutes": 22
+    }
+   ]
+  },
+  {
+   "id": "ice",
+   "kind": "youtube",
+   "play": "embed",
+   "sport": "nhl",
+   "cover": "ice",
+   "videos": [
+    {
+     "id": "whJ7lbzq_Xo",
+     "words": "ice_draft",
+     "minutes": 44
+    },
+    {
+     "id": "QGTDJEFJh7Y",
+     "words": "ice_road",
+     "minutes": 18
+    },
+    {
+     "id": "oTCXmXETZg4",
+     "words": "ice_bonds",
+     "minutes": 16
+    }
+   ]
+  }
+ ],
+ "classics": [
+  {
+   "id": "d7vNxxKGgdY",
+   "words": "ajax_twente",
+   "minutes": 113,
+   "clubs": [
+    "soccer:139"
+   ]
+  },
+  {
+   "id": "4C7kPTNRl6w",
+   "words": "az_ajax",
+   "minutes": 169,
+   "clubs": [
+    "soccer:139"
+   ]
+  },
+  {
+   "id": "mo3H_qusvxI",
+   "words": "bayern_city",
+   "minutes": 88,
+   "clubs": [
+    "soccer:132",
+    "soccer:382"
+   ]
+  },
+  {
+   "id": "y3nwyB6CQiQ",
+   "words": "arsenal_united",
+   "minutes": 26,
+   "clubs": [
+    "soccer:359",
+    "soccer:360"
+   ]
+  },
+  {
+   "id": "7HeF-RPpqjQ",
+   "words": "liverpool_arsenal",
+   "minutes": 24,
+   "clubs": [
+    "soccer:364",
+    "soccer:359"
+   ]
+  },
+  {
+   "id": "FB93YO-ahuI",
+   "words": "chelsea_spurs",
+   "minutes": 25,
+   "clubs": [
+    "soccer:363",
+    "soccer:367"
+   ]
+  }
+ ]
+}

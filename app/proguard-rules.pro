@@ -15,3 +15,13 @@
 -dontwarn com.google.crypto.tink.**
 
 # Coil / SVG, Compose and Kotlin metadata need no extra keeps; the join and playlist JSON uses org.json (platform).
+
+# YouTube IFrame JS bridge
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
+# AppWidget & notification receivers
+-keep class com.hannes.stubs.phone.widget.** { *; }
+-keep class com.hannes.stubs.phone.core.ReminderScheduler$ReminderReceiver { *; }
+-keep class com.hannes.stubs.phone.core.LiveCountdownManager$StopReceiver { *; }

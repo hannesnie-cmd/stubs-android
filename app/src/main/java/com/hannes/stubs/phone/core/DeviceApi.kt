@@ -160,6 +160,14 @@ class DeviceApi(private val client: StubsClient) {
         post(origin, "/me/$id/$token/save", body)
     }
 
+    suspend fun saveStoryKey(origin: String, token: String, key: String, remove: Boolean) {
+        val (id, loaded) = load(origin, token)
+        val body = JSONObject(loaded.profile.toString())
+            .put("gemini_key", if (remove) "" else key.trim())
+            .put("remove_gemini", remove)
+        save(origin, id, token, body)
+    }
+
     /** A one-time code that lets another device in (10 minutes). */
     suspend fun pass(origin: String, token: String): String {
         val code = post(origin, "/pair/pass", JSONObject().put("token", token)).second.optString("code")
