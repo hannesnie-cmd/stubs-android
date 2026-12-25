@@ -90,9 +90,19 @@ class StubsClient(
     }
 
     suspend fun loadHeroArt(playlistUrl: String): HeroArtIndex? {
-        val origin = workerOrigin(playlistUrl) ?: return null
-        val json = runCatching { getText("$origin/hero-art/index.json") }.getOrNull() ?: return null
-        val root = runCatching { JSONObject(json) }.getOrNull() ?: return null
+        val origins = listOfNotNull(workerOrigin(playlistUrl), BrandDefaults.DEFAULT_WORKER_ORIGIN).distinct()
+        var origin: String? = null
+        var json: String? = null
+        for (candidate in origins) {
+            val fetched = runCatching { getText("$candidate/hero-art/index.json") }.getOrNull()
+            if (!fetched.isNullOrBlank()) {
+                origin = candidate
+                json = fetched
+                break
+            }
+        }
+        val resolvedOrigin = origin ?: return null
+        val root = runCatching { JSONObject(json!!) }.getOrNull() ?: return null
         val arr = root.optJSONArray("files") ?: return null
         val versions = root.optJSONObject("v")
         val files = mutableMapOf<String, String>()
@@ -102,10 +112,10 @@ class StubsClient(
         }
         if (files.isEmpty()) return null
         val heroesJson = if (files.containsKey("heroes.json")) {
-            runCatching { getText("$origin/hero-art/heroes.json?v=${files["heroes.json"]}") }.getOrNull()
+            runCatching { getText("$resolvedOrigin/hero-art/heroes.json?v=${files["heroes.json"]}") }.getOrNull()
         } else null
         return HeroArtIndex(
-            origin = origin,
+            origin = resolvedOrigin,
             files = files,
             heroes = heroesJson?.let(::parseHeroEntries).orEmpty(),
             clubBackgrounds = heroesJson?.let { parseHeroStringMap(it, "clubBackgrounds") }.orEmpty(),

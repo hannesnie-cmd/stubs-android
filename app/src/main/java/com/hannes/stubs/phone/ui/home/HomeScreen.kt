@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -129,22 +130,25 @@ fun HomeScreen(
     val dockClearance = (PhoneTokens.DOCK_HEIGHT + PhoneTokens.DOCK_BOTTOM + 22).dp
     var bottomStackHeight by remember { mutableStateOf(dockClearance + 162.dp) }
 
-    // Auto-advance game hero pages every 7s while idle on GAMES feed
+    val activeGamePair = heroes.getOrNull(gamePager.currentPage)
+    val activeGame = activeGamePair?.first
+    val cutoutVariants = remember { mutableStateMapOf<String, Int>() }
+    val activeVariant = activeGame?.tvgId?.let { cutoutVariants[it] ?: 0 } ?: 0
+
+    // Auto-advance game hero pages every 7s while idle on GAMES feed (also rotates player cutouts when returning)
     LaunchedEffect(feed, heroes.size, gamePager.isScrollInProgress) {
         if (feed == HomeFeed.GAMES && heroes.size > 1 && !gamePager.isScrollInProgress) {
             delay(7_000)
+            activeGame?.tvgId?.let { id -> cutoutVariants[id] = (cutoutVariants[id] ?: 0) + 1 }
             val next = (gamePager.currentPage + 1) % heroes.size
             gamePager.animateScrollToPage(next)
         }
     }
-
-    val activeGamePair = heroes.getOrNull(gamePager.currentPage)
-    val activeGame = activeGamePair?.first
     val activeHeroVm = remember(activeGamePair, state.brand) {
         activeGamePair?.let { (g, blk) -> buildHeroViewModel(g, blk, state.brand, now) }
     }
     val activeBriefing = activeGame?.let { state.briefingsByGameId[it.tvgId] }
-    val activeHeroArtPick = remember(activeHeroVm, state.heroArt, activeBriefing) {
+    val activeHeroArtPick = remember(activeHeroVm, state.heroArt, activeBriefing, activeVariant) {
         if (activeHeroVm == null) HeroArtPick.None
         else pickHeroArt(
             art = state.heroArt,
@@ -152,6 +156,7 @@ fun HomeScreen(
             clubs = activeHeroVm.clubs,
             competitionKey = activeHeroVm.competitionKey,
             sport = activeGame?.sport,
+            variant = activeVariant,
             lineups = heroLineups(activeBriefing),
             out = heroOut(activeBriefing),
         )

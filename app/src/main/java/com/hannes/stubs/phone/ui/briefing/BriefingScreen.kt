@@ -125,7 +125,7 @@ fun BriefingScreen(
     val (line1, line2) = game.displayMatchup(brand)
     val sep = game.matchupSeparator(brand)
     val heroPick = remember(game, heroArt, briefing) {
-        pickHeroArt(
+        val raw = pickHeroArt(
             art = heroArt,
             tier = 1,
             clubs = listOfNotNull(game.home?.id, game.away?.id),
@@ -134,6 +134,11 @@ fun BriefingScreen(
             lineups = heroLineups(briefing),
             out = heroOut(briefing),
         )
+        // Match iOS BriefingView.artURL: use the atmospheric crest/stadium backdrop in the header (no duplicate cutout behind centred names).
+        when (raw) {
+            is HeroArtPick.Cutout -> HeroArtPick.Competition(bg = raw.crestBg, logo = raw.logo)
+            else -> raw
+        }
     }
     val leftClubColour = briefing?.home?.colour?.let { Color(it) } ?: StubsColors.Red
     val rightClubColour = briefing?.away?.colour?.let { Color(it) }

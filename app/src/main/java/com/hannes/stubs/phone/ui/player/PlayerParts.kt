@@ -49,7 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import com.hannes.stubs.phone.ui.theme.StubsImage
 import com.hannes.stubs.phone.core.BerlinTime
 import com.hannes.stubs.phone.core.BrandConfig
 import com.hannes.stubs.phone.core.Channel
@@ -94,8 +94,8 @@ fun StreamChip(
             .padding(horizontal = 14.dp),
     ) {
         if (!logoUrl.isNullOrBlank()) {
-            AsyncImage(
-                model = logoUrl,
+            StubsImage(
+                url = logoUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.height(14.dp),
@@ -320,7 +320,7 @@ private fun PlayerChannelCard(
             color = StubsColors.Muted,
         )
         if (!logoUrl.isNullOrBlank()) {
-            AsyncImage(model = logoUrl, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.height(20.dp))
+            StubsImage(url = logoUrl, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.height(20.dp))
         } else {
             Icon(Icons.Rounded.LiveTv, contentDescription = null, tint = StubsColors.Paper, modifier = Modifier.size(22.dp))
         }

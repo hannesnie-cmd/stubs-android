@@ -60,7 +60,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import com.hannes.stubs.phone.ui.theme.StubsImage
 import com.hannes.stubs.phone.R
 import com.hannes.stubs.phone.core.BerlinTime
 import com.hannes.stubs.phone.core.BrandConfig
@@ -120,8 +120,8 @@ fun LeaguesScreen(
     Box(modifier = Modifier.fillMaxSize().background(StubsColors.Bg)) {
         // Atmospheric league backdrop behind top of screen
         if (!heroBgUrl.isNullOrBlank()) {
-            AsyncImage(
-                model = heroBgUrl,
+            StubsImage(
+                url = heroBgUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxWidth().height(290.dp).alpha(0.32f),
@@ -220,8 +220,8 @@ fun LeaguesScreen(
                                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                             ) {
                                 if (!logoUrl.isNullOrBlank()) {
-                                    AsyncImage(
-                                        model = logoUrl,
+                                    StubsImage(
+                                        url = logoUrl,
                                         contentDescription = row.label,
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier.size(16.dp).alpha(if (selected || !row.onBreak) 1f else 0.45f),

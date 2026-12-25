@@ -57,6 +57,8 @@ import com.hannes.stubs.phone.core.Game
 import com.hannes.stubs.phone.core.HeroArtIndex
 import com.hannes.stubs.phone.core.LineupBoard
 import com.hannes.stubs.phone.ui.theme.Crest
+import com.hannes.stubs.phone.ui.theme.HeroBackdrop
+import com.hannes.stubs.phone.ui.theme.SlantLinesTitle
 import com.hannes.stubs.phone.ui.theme.Slashes
 import com.hannes.stubs.phone.ui.theme.StubsColors
 import com.hannes.stubs.phone.ui.theme.StubsFonts
@@ -82,55 +84,88 @@ fun LineupsSection(
     val activeSide = sides.firstOrNull { it.team.id == selectedId } ?: sides.first()
     val clubTint = activeSide.team.colour?.let { Color(it) } ?: StubsColors.Red
     val pill = remember(briefing) { LineupBoard.pill(briefing, Instant.now()) }
+    val lineupPick = remember(heroArt, activeSide, game) {
+        LineupBoard.art(heroArt, activeSide, game.competitionKey, game.sport)
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
+        // Club Line-up Cutout Poster (exact port of iOS BriefingLineups.swift round 3)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(236.dp)
+                .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)),
+        ) {
+            HeroBackdrop(
+                pick = lineupPick,
+                fallbackUrl = game.background,
+                fallbackRes = R.drawable.onb_hero_stadium,
+                cutoutShiftX = 68.dp,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Slashes(count = 3, height = 12.dp)
+                    Text(
+                        text = brand.phoneWord(
+                            if (activeSide.xi == null) "xi_lineup" else if (activeSide.isToday) "xi_today" else "xi_last"
+                        ).uppercase(),
+                        fontFamily = StubsFonts.Barlow,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        letterSpacing = (12f * 0.11f).sp,
+                        color = if (activeSide.isToday) StubsColors.Paper else StubsColors.EyebrowLeague,
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                SlantLinesTitle(
+                    lines = listOf(brand.short(activeSide.team.name)),
+                    baseSize = 52f,
+                    minSize = 30f,
+                    availableWidth = 220.dp,
+                    center = false,
+                )
+            }
+        }
+
         // Frosted Smoked Obsidian Pitch Card
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .smokedSurface(shape = RoundedCornerShape(22.dp), elevation = 12.dp)
+                .smokedSurface(shape = RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp), elevation = 12.dp)
                 .background(
                     Brush.verticalGradient(
-                        0f to clubTint.copy(alpha = 0.24f),
+                        0f to clubTint.copy(alpha = 0.22f),
                         0.4f to StubsColors.SmokedFill,
                         1f to StubsColors.Panel,
                     )
                 )
                 .padding(16.dp),
         ) {
-            // Header: eyebrow + team name + formation + crest switcher
+            // Card Header: formation + status note + crest switcher
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Slashes(count = 3, height = 9.dp)
+                    activeSide.xi?.squad?.formation?.let { form ->
                         Text(
-                            text = brand.phoneWord(
-                                if (activeSide.xi == null) "xi_lineup" else if (activeSide.isToday) "xi_today" else "xi_last"
-                            ).uppercase(),
+                            text = form,
                             fontFamily = StubsFonts.Barlow,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                            letterSpacing = 1.sp,
-                            color = if (activeSide.isToday) StubsColors.Red else StubsColors.EyebrowLeague,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                            color = StubsColors.Paper,
                         )
                     }
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = brand.short(activeSide.team.name).uppercase(),
-                        fontFamily = StubsFonts.BarlowCondensed,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 28.sp,
-                        color = StubsColors.Paper,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.slant(),
-                    )
                     val meta = buildList {
-                        activeSide.xi?.squad?.formation?.let { add(it) }
                         if (activeSide.xi?.last != null) {
                             add(brand.fill(brand.phoneWord("xi_last_v"), "team" to brand.short(activeSide.xi.last.opponent)))
                         }

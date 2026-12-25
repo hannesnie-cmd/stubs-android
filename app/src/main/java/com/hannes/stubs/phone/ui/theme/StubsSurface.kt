@@ -1,6 +1,11 @@
 package com.hannes.stubs.phone.ui.theme
 
+import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.annotation.DrawableRes
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -674,8 +679,61 @@ fun SlantTitle(
     }
 }
 
+private object AssetBitmapCache {
+    private val cache = LruCache<String, ImageBitmap>(64)
+
+    fun load(context: android.content.Context, assetPath: String): ImageBitmap? {
+        cache.get(assetPath)?.let { return it }
+        return runCatching {
+            context.assets.open(assetPath).use { stream ->
+                BitmapFactory.decodeStream(stream)?.asImageBitmap()
+            }
+        }.getOrNull()?.also { bmp ->
+            cache.put(assetPath, bmp)
+        }
+    }
+}
+
 /**
- * Team crest with Coil AsyncImage + clean club-colour monogram badge fallback.
+ * Synchronous image loader for bundled `file:///android_asset/...` files (eliminating Coil async races in
+ * headless Robolectric tests and giving instant first-frame artwork), delegating `https://` URLs to Coil `AsyncImage`.
+ */
+@Composable
+fun StubsImage(
+    url: String?,
+    contentDescription: String?,
+    contentScale: ContentScale = ContentScale.Fit,
+    alignment: Alignment = Alignment.Center,
+    modifier: Modifier = Modifier,
+) {
+    if (url.isNullOrBlank()) return
+    if (url.startsWith("file:///android_asset/")) {
+        val ctx = LocalContext.current
+        val assetPath = url.removePrefix("file:///android_asset/")
+        val bitmap = remember(assetPath) { AssetBitmapCache.load(ctx, assetPath) }
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap,
+                contentDescription = contentDescription,
+                contentScale = contentScale,
+                alignment = alignment,
+                modifier = modifier,
+            )
+        }
+    } else {
+        AsyncImage(
+            model = url,
+            contentDescription = contentDescription,
+            contentScale = contentScale,
+            alignment = alignment,
+            modifier = modifier,
+        )
+    }
+}
+
+/**
+ * Team crest with synchronous bundled asset decoding & Coil AsyncImage, plus clean club-colour monogram fallback.
+ * Matches iOS `Theme.swift`: transparent crest images render cleanly without an enclosing grey circle.
  */
 @Composable
 fun Crest(
@@ -685,27 +743,24 @@ fun Crest(
     accentHex: Long? = null,
     modifier: Modifier = Modifier,
 ) {
-    val bg = accentHex?.let { Color(it).copy(alpha = 0.24f) } ?: StubsColors.Panel
-    val border = accentHex?.let { Color(it).copy(alpha = 0.58f) } ?: StubsColors.CardBorder
-
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(bg)
-            .border(1.dp, border, CircleShape),
-    ) {
-        if (!url.isNullOrBlank()) {
-            AsyncImage(
-                model = url,
-                contentDescription = abbr,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding((size.value * 0.12f).dp),
-            )
-        } else {
+    if (!url.isNullOrBlank()) {
+        StubsImage(
+            url = url,
+            contentDescription = abbr,
+            contentScale = ContentScale.Fit,
+            modifier = modifier.size(size),
+        )
+    } else {
+        val bg = accentHex?.let { Color(it).copy(alpha = 0.24f) } ?: StubsColors.Panel
+        val border = accentHex?.let { Color(it).copy(alpha = 0.58f) } ?: StubsColors.CardBorder
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = modifier
+                .size(size)
+                .clip(CircleShape)
+                .background(bg)
+                .border(1.dp, border, CircleShape),
+        ) {
             Text(
                 text = abbr.take(3).uppercase(),
                 fontFamily = StubsFonts.Barlow,
@@ -736,11 +791,11 @@ fun ChannelPill(
             .padding(horizontal = (sizeSp * 0.55f).dp, vertical = (sizeSp * 0.30f).dp),
     ) {
         if (!logoUrl.isNullOrBlank()) {
-            AsyncImage(
-                model = logoUrl,
+            StubsImage(
+                url = logoUrl,
                 contentDescription = name,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.height(sizeSp.dp),
+                modifier = Modifier.height((sizeSp + 2f).dp),
             )
         } else {
             Text(
@@ -758,14 +813,18 @@ fun ChannelPill(
 }
 
 /**
- * Full hero art renderer with iOS's 6-stop `HeroScrim` melting into `StubsColors.Bg`.
+ * Full hero art renderer matching iOS `HeroBackdrop`:
+ *   - Tier 1 player cutout centered top (`cutoutShiftX = 0.dp` on Home, `+62..70.dp` on left-aligned posters) over club crest bg
+ *   - Tier 2 competition portrait bg
+ *   - Fallback drawable shown only when `pick == HeroArtPick.None` and `fallbackUrl` is blank
+ *   - 6-stop iOS `HeroScrim` melting into `StubsColors.Bg`
  */
 @Composable
 fun HeroBackdrop(
     pick: HeroArtPick,
     fallbackUrl: String? = null,
     @DrawableRes fallbackRes: Int? = null,
-    cutoutShiftX: Dp = 44.dp,
+    cutoutShiftX: Dp = 0.dp,
     scrimBottomAlpha: Float = 1f,
     modifier: Modifier = Modifier,
 ) {
@@ -781,21 +840,20 @@ fun HeroBackdrop(
     )
 
     Box(modifier = modifier.fillMaxSize().background(StubsColors.HeroBg)) {
-        if (fallbackRes != null) {
-            Image(
-                painter = painterResource(id = fallbackRes),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer(scaleX = scale, scaleY = scale),
-            )
-        }
         when (pick) {
             is HeroArtPick.Cutout -> {
                 if (!pick.crestBg.isNullOrBlank()) {
-                    AsyncImage(
-                        model = pick.crestBg,
+                    StubsImage(
+                        url = pick.crestBg,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer(scaleX = scale, scaleY = scale),
+                    )
+                } else if (fallbackRes != null) {
+                    Image(
+                        painter = painterResource(id = fallbackRes),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
@@ -803,21 +861,31 @@ fun HeroBackdrop(
                             .graphicsLayer(scaleX = scale, scaleY = scale),
                     )
                 }
-                AsyncImage(
-                    model = pick.url,
+                StubsImage(
+                    url = pick.url,
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
-                    alignment = Alignment.BottomEnd,
+                    alignment = Alignment.TopCenter,
                     modifier = Modifier
                         .fillMaxSize()
+                        .padding(top = 34.dp)
                         .offset(x = cutoutShiftX)
-                        .graphicsLayer(scaleX = 1.02f, scaleY = 1.02f),
+                        .graphicsLayer(scaleX = 1.0f, scaleY = 1.0f),
                 )
             }
             is HeroArtPick.Competition -> {
                 if (!pick.bg.isNullOrBlank()) {
-                    AsyncImage(
-                        model = pick.bg,
+                    StubsImage(
+                        url = pick.bg,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer(scaleX = scale, scaleY = scale),
+                    )
+                } else if (fallbackRes != null) {
+                    Image(
+                        painter = painterResource(id = fallbackRes),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
@@ -827,9 +895,17 @@ fun HeroBackdrop(
                 }
             }
             HeroArtPick.None -> {
-                if (!fallbackUrl.isNullOrBlank()) {
-                    AsyncImage(
-                        model = fallbackUrl,
+                when {
+                    !fallbackUrl.isNullOrBlank() -> StubsImage(
+                        url = fallbackUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer(scaleX = scale, scaleY = scale),
+                    )
+                    fallbackRes != null -> Image(
+                        painter = painterResource(id = fallbackRes),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier

@@ -48,7 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import com.hannes.stubs.phone.ui.theme.StubsImage
 import com.hannes.stubs.phone.R
 import com.hannes.stubs.phone.core.AlwaysWords
 import com.hannes.stubs.phone.core.BrandConfig
@@ -410,23 +410,32 @@ fun OnSportTile(
                 modifier = Modifier.fillMaxSize(),
             )
             is ChannelPicture.Art -> {
-                Image(
-                    painter = painterResource(id = fallbackRes),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
                 when (val p = picture.pick) {
                     is HeroArtPick.Cutout -> {
-                        p.crestBg?.let { bg ->
-                            AsyncImage(model = bg, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                        if (!p.crestBg.isNullOrBlank()) {
+                            StubsImage(url = p.crestBg, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                        } else {
+                            Image(painter = painterResource(id = fallbackRes), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                         }
-                        AsyncImage(model = p.url, contentDescription = null, contentScale = ContentScale.Fit, alignment = Alignment.BottomEnd, modifier = Modifier.fillMaxSize())
+                        StubsImage(
+                            url = p.url,
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            alignment = Alignment.TopEnd,
+                            modifier = Modifier.fillMaxSize().padding(start = 36.dp, top = 2.dp),
+                        )
                     }
-                    is HeroArtPick.Competition -> p.bg?.let { bg ->
-                        AsyncImage(model = bg, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    is HeroArtPick.Competition -> if (!p.bg.isNullOrBlank()) {
+                        StubsImage(url = p.bg, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    } else {
+                        Image(painter = painterResource(id = fallbackRes), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     }
-                    HeroArtPick.None -> Unit
+                    HeroArtPick.None -> Image(
+                        painter = painterResource(id = fallbackRes),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 }
             }
         }
@@ -466,8 +475,8 @@ fun OnSportTile(
                     modifier = Modifier.weight(1f),
                 )
                 if (!logoUrl.isNullOrBlank()) {
-                    AsyncImage(
-                        model = logoUrl,
+                    StubsImage(
+                        url = logoUrl,
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier.height(11.dp),
@@ -632,7 +641,7 @@ private fun SportListCard(
                 .background(Color(0xFF1D1D1D)),
         ) {
             if (!logoUrl.isNullOrBlank()) {
-                AsyncImage(model = logoUrl, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.padding(6.dp))
+                StubsImage(url = logoUrl, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.padding(6.dp))
             } else {
                 Icon(
                     imageVector = if (card.tv) Icons.Rounded.LiveTv else Icons.Rounded.PlayArrow,
@@ -707,7 +716,7 @@ private fun ChannelGridTile(
             modifier = Modifier.fillMaxWidth(),
         ) {
             if (!logoUrl.isNullOrBlank()) {
-                AsyncImage(model = logoUrl, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.height(15.dp))
+                StubsImage(url = logoUrl, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.height(15.dp))
             } else {
                 Text(
                     text = words.say("tv_chip"),

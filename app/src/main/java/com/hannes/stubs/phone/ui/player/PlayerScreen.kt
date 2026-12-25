@@ -448,6 +448,7 @@ fun PlayerScreenContent(
                     pick = heroPick,
                     fallbackUrl = game?.background,
                     fallbackRes = R.drawable.onb_hero_stadium,
+                    cutoutShiftX = 68.dp,
                     modifier = Modifier.fillMaxSize(),
                 )
 

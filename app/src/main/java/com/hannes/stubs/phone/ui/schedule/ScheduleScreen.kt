@@ -338,6 +338,7 @@ private fun SchedulePoster(
             pick = pick,
             fallbackUrl = game.background,
             fallbackRes = R.drawable.onb_hero_floodlights,
+            cutoutShiftX = 62.dp,
             modifier = Modifier.fillMaxSize(),
         )
 
