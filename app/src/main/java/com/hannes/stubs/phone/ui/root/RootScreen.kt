@@ -10,7 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,10 +21,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Home
@@ -36,8 +40,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -122,16 +128,16 @@ fun RootScreen(viewModel: StubsAppViewModel) {
                     }
                 }
 
-                // Bottom fade so scrolled cards glide gracefully under the floating dock
+                // Bottom fade so scrolled cards glide gracefully under the floating dock (matches iOS RootView)
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .height(118.dp)
+                        .height((PhoneTokens.DOCK_HEIGHT + PhoneTokens.DOCK_BOTTOM + 60).dp)
                         .background(
                             Brush.verticalGradient(
                                 0f to StubsColors.Bg.copy(alpha = 0f),
-                                0.65f to StubsColors.Bg.copy(alpha = 0.88f),
+                                0.62f to StubsColors.Bg.copy(alpha = 0.92f),
                                 1f to StubsColors.Bg,
                             )
                         )
@@ -269,47 +275,78 @@ private fun FloatingSmokedDock(
     onSelect: (AppTab) -> Unit,
 ) {
     val items = listOf(
-        Triple(AppTab.HOME, brand.phoneWord("home"), Icons.Rounded.Home),
-        Triple(AppTab.SCHEDULE, brand.phoneWord("schedule"), Icons.Rounded.CalendarMonth),
-        Triple(AppTab.LEAGUES, brand.phoneWord("leagues"), Icons.Rounded.EmojiEvents),
+        Triple(AppTab.HOME, brand.phoneWord("home"), Icons.Rounded.Home to Icons.Outlined.Home),
+        Triple(AppTab.SCHEDULE, brand.phoneWord("schedule"), Icons.Rounded.CalendarMonth to Icons.Rounded.CalendarMonth),
+        Triple(AppTab.LEAGUES, brand.phoneWord("leagues"), Icons.Rounded.EmojiEvents to Icons.Outlined.EmojiEvents),
     )
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .height(PhoneTokens.DOCK_HEIGHT.dp)
-            .smokedSurface(shape = CircleShape, elevation = 18.dp)
-            .padding(horizontal = 8.dp),
+            .height(PhoneTokens.DOCK_HEIGHT.dp),
     ) {
-        val slotW = maxWidth / items.size
-        val beamW = 52.dp
+        val innerW = maxWidth - 16.dp
+        val slotW = innerW / items.size
+        val beamW = PhoneTokens.DOCK_BEAM_WIDTH.dp
         val activeIndex = items.indexOfFirst { it.first == activeTab }.coerceAtLeast(0)
-        val beamX = slotW * activeIndex + (slotW - beamW) / 2
+        val centerX = 8.dp + slotW * (activeIndex + 0.5f)
+        val beamX = centerX - beamW / 2
 
-        Row(
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            items.forEach { (tab, label, icon) ->
-                DockItem(
-                    label = label,
-                    icon = icon,
-                    selected = tab == activeTab,
-                    onClick = { onSelect(tab) },
-                    modifier = Modifier.weight(1f),
+        // Soft red under-glass radial glow bent by the smoked glass capsule
+        Box(
+            modifier = Modifier
+                .width(beamW * 1.9f)
+                .height(34.dp)
+                .offset(x = centerX - beamW * 0.95f)
+                .align(Alignment.BottomStart)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(StubsColors.Red.copy(alpha = 0.55f), Color.Transparent),
+                    )
                 )
+        )
+
+        // Smoked Obsidian floating glass capsule
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(CircleShape)
+                .background(Color(0xE6141416))
+                .border(
+                    width = 1.dp,
+                    brush = Brush.verticalGradient(
+                        listOf(StubsColors.Paper.copy(alpha = 0.24f), StubsColors.Paper.copy(alpha = 0.06f))
+                    ),
+                    shape = CircleShape,
+                )
+                .padding(horizontal = 8.dp),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                items.forEach { (tab, label, icons) ->
+                    val on = tab == activeTab
+                    DockItem(
+                        label = label,
+                        icon = if (on) icons.first else icons.second,
+                        selected = on,
+                        onClick = { onSelect(tab) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
 
-        // Gliding luminous red lightsaber beam
+        // Gliding luminous red lightsaber beam on the bottom rim
         SlidingLightsaber(
             offsetX = beamX,
             width = beamW,
             height = PhoneTokens.DOCK_BEAM_HEIGHT.dp,
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(bottom = 5.dp),
+                .padding(bottom = 4.dp),
         )
     }
 }
@@ -333,7 +370,7 @@ private fun DockItem(
             .height(PhoneTokens.DOCK_HEIGHT.dp)
             .clip(CircleShape)
             .stubsPressScale(pressedScale = 0.92f, onClick = onClick)
-            .padding(bottom = 6.dp),
+            .padding(bottom = 4.dp),
     ) {
         Icon(
             imageVector = icon,
@@ -341,7 +378,7 @@ private fun DockItem(
             tint = tint,
             modifier = Modifier.size(PhoneTokens.DOCK_ICON.dp),
         )
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(3.dp))
         Text(
             text = label,
             fontFamily = StubsFonts.Barlow,

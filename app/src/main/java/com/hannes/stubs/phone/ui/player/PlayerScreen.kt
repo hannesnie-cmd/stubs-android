@@ -61,7 +61,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontStyle
+import com.hannes.stubs.phone.ui.theme.slant
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -241,11 +241,11 @@ fun PlayerScreenContent(
                                 text = if (line2 != null) "${line1.uppercase()} $sep ${line2.uppercase()}" else line1.uppercase(),
                                 fontFamily = StubsFonts.BarlowCondensed,
                                 fontWeight = FontWeight.Black,
-                                fontStyle = FontStyle.Italic,
                                 fontSize = PhoneTokens.PLAYER_UNDER_TITLE.sp,
                                 color = StubsColors.Paper,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.slant(),
                             )
                         }
                     }
@@ -350,11 +350,11 @@ fun PlayerScreenContent(
                                 text = if (line2 != null) "${line1.uppercase()} $sep ${line2.uppercase()}" else line1.uppercase(),
                                 fontFamily = StubsFonts.BarlowCondensed,
                                 fontWeight = FontWeight.Black,
-                                fontStyle = FontStyle.Italic,
                                 fontSize = PhoneTokens.PLAYER_SIDE_TITLE.sp,
                                 color = StubsColors.Paper,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.slant(),
                             )
                         }
                         // Right edge: Games, Streams, Briefing, PiP, Exit Fullscreen
@@ -651,9 +651,9 @@ fun PlayerScreenContent(
                         text = brand.playerWord("picker_title").uppercase(),
                         fontFamily = StubsFonts.BarlowCondensed,
                         fontWeight = FontWeight.Black,
-                        fontStyle = FontStyle.Italic,
                         fontSize = PhoneTokens.SHEET_TITLE.sp,
                         color = StubsColors.Paper,
+                        modifier = Modifier.slant(),
                     )
                     Spacer(Modifier.height(12.dp))
                     StreamsContent(

@@ -29,15 +29,14 @@ import com.hannes.stubs.phone.core.StubsStore
 import com.hannes.stubs.phone.core.XiChanges
 import com.hannes.stubs.phone.core.parseLineUp
 import com.hannes.stubs.phone.debug.DemoHooks
+import com.hannes.stubs.phone.state.AppTab
 import com.hannes.stubs.phone.state.PlaybackPhase
 import com.hannes.stubs.phone.state.PlayerUiState
 import com.hannes.stubs.phone.state.StubsAppViewModel
 import com.hannes.stubs.phone.state.StubsUiState
 import com.hannes.stubs.phone.ui.briefing.BriefingScreen
-import com.hannes.stubs.phone.ui.home.HomeScreen
-import com.hannes.stubs.phone.ui.leagues.LeaguesScreen
 import com.hannes.stubs.phone.ui.player.PlayerScreenContent
-import com.hannes.stubs.phone.ui.schedule.ScheduleScreen
+import com.hannes.stubs.phone.ui.root.RootScreen
 import com.hannes.stubs.phone.ui.settings.SettingsHostScreen
 import com.hannes.stubs.phone.ui.settings.SettingsRoute
 import com.hannes.stubs.phone.ui.theme.StubsTheme
@@ -90,10 +89,10 @@ class ParityScreenshotsTest {
     @Test
     fun renderHomeComingUpAndOnNow() {
         composeRule.mainClock.autoAdvance = false
-        val (vm, st) = makeDemoVm()
+        val (vm, _) = makeDemoVm()
         composeRule.setContent {
             StubsTheme {
-                HomeScreen(state = st, viewModel = vm)
+                RootScreen(viewModel = vm)
             }
         }
         saveScreenshot("10_home_coming_up")
@@ -107,10 +106,11 @@ class ParityScreenshotsTest {
     @Test
     fun renderSchedule() {
         composeRule.mainClock.autoAdvance = false
-        val (vm, st) = makeDemoVm()
+        val (vm, _) = makeDemoVm()
+        vm.selectTab(AppTab.SCHEDULE)
         composeRule.setContent {
             StubsTheme {
-                ScheduleScreen(state = st, viewModel = vm)
+                RootScreen(viewModel = vm)
             }
         }
         saveScreenshot("12_schedule")
@@ -119,10 +119,11 @@ class ParityScreenshotsTest {
     @Test
     fun renderLeaguesFixturesTableAndBreak() {
         composeRule.mainClock.autoAdvance = false
-        val (vm, st) = makeDemoVm()
+        val (vm, _) = makeDemoVm()
+        vm.selectTab(AppTab.LEAGUES)
         composeRule.setContent {
             StubsTheme {
-                LeaguesScreen(state = st, viewModel = vm)
+                RootScreen(viewModel = vm)
             }
         }
         saveScreenshot("13_leagues_fixtures")

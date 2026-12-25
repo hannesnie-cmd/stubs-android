@@ -207,7 +207,7 @@ fun ChannelBackdrop(
 }
 
 /**
- * COMING UP / ON NOW feed heading row (RULEBOOK 7j) with crisp animated Lightsaber underline.
+ * COMING UP / ON NOW feed heading row (RULEBOOK 7j) — matches iOS `FeedTabs` with ArchivoBlack + red Lightsaber.
  */
 @Composable
 fun FeedTabs(
@@ -225,7 +225,7 @@ fun FeedTabs(
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            horizontalArrangement = Arrangement.spacedBy(22.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FeedHeadingTab(
@@ -243,10 +243,11 @@ fun FeedTabs(
         }
         if (!trailingText.isNullOrBlank()) {
             Text(
-                text = trailingText,
+                text = trailingText.uppercase(),
                 fontFamily = StubsFonts.Barlow,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 fontSize = PhoneTokens.SECTION_NOTE.sp,
+                letterSpacing = (PhoneTokens.SECTION_NOTE * 0.10f).sp,
                 color = StubsColors.Muted,
             )
         }
@@ -260,23 +261,23 @@ private fun FeedHeadingTab(
     onClick: () -> Unit,
 ) {
     val textColor by animateColorAsState(
-        targetValue = if (selected) StubsColors.Paper else StubsColors.Muted,
+        targetValue = if (selected) StubsColors.Paper else StubsColors.NavInactive.copy(alpha = 0.72f),
         label = "feed_tab_color",
     )
     Column(
-        horizontalAlignment = Alignment.Start,
+        horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.stubsPressScale(pressedScale = 0.96f, onClick = onClick),
     ) {
         Text(
             text = label,
             fontFamily = StubsFonts.ArchivoBlack,
             fontSize = PhoneTokens.SECTION_HEADING.sp,
-            letterSpacing = 0.8.sp,
+            letterSpacing = (PhoneTokens.SECTION_HEADING * 0.08f).sp,
             color = textColor,
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(5.dp))
         if (selected) {
-            Lightsaber(width = 42.dp, height = 2.5.dp)
+            Lightsaber(width = 40.dp, height = 2.5.dp)
         } else {
             Spacer(Modifier.height(2.5.dp))
         }
@@ -298,27 +299,28 @@ fun AlwaysOnOfferCard(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier
             .fillMaxWidth()
-            .smokedSurface(shape = RoundedCornerShape(18.dp), elevation = 10.dp)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .height(68.dp)
+            .smokedSurface(shape = RoundedCornerShape(22.dp), elevation = 10.dp)
+            .padding(start = 16.dp, end = 6.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Slashes(count = 3, height = 9.dp)
-                Text(
-                    text = brand.alwaysWord("offer").uppercase(),
-                    fontFamily = StubsFonts.Barlow,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    letterSpacing = 1.sp,
-                    color = StubsColors.Paper,
-                )
-            }
-            Spacer(Modifier.height(3.dp))
+            Text(
+                text = brand.alwaysWord("offer"),
+                fontFamily = StubsFonts.Barlow,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 16.sp,
+                color = StubsColors.Paper,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
             Text(
                 text = brand.alwaysWord("offer_help"),
                 fontFamily = StubsFonts.Barlow,
                 fontSize = 13.sp,
                 color = StubsColors.EyebrowLeague,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         PaperPill(
@@ -329,9 +331,8 @@ fun AlwaysOnOfferCard(
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(30.dp)
+                .size(34.dp)
                 .clip(CircleShape)
-                .background(StubsColors.Paper.copy(alpha = 0.08f))
                 .clickable(onClick = onDismiss),
         ) {
             Icon(
@@ -389,13 +390,13 @@ fun OnSportTile(
 ) {
     Box(
         modifier = modifier
-            .width(156.dp)
-            .height(94.dp)
+            .width(148.dp)
+            .height(96.dp)
             .smokedSurface(
                 shape = RoundedCornerShape(PhoneTokens.TILE_RADIUS.dp),
                 elevation = if (selected) 12.dp else 6.dp,
                 highlightColor = if (selected) StubsColors.Red else null,
-                borderWidth = if (selected) 1.5.dp else 1.dp,
+                borderWidth = if (selected) 2.dp else 1.dp,
             )
             .stubsPressScale(pressedScale = 0.95f, onClick = onClick),
     ) {
@@ -429,34 +430,36 @@ fun OnSportTile(
                 }
             }
         }
-        // Dark scrim for crisp text legibility
+        // Horizontal scrim (exact port of iOS ChannelTile: dark on left for crisp text, bright art on right)
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
-                    Brush.verticalGradient(
-                        0.0f to Color.Black.copy(alpha = 0.35f),
-                        0.45f to Color.Black.copy(alpha = 0.62f),
-                        1.0f to Color.Black.copy(alpha = 0.90f),
+                    Brush.horizontalGradient(
+                        0.0f to StubsColors.Bg.copy(alpha = 0.94f),
+                        0.45f to StubsColors.Bg.copy(alpha = 0.86f),
+                        0.78f to StubsColors.Bg.copy(alpha = 0.35f),
+                        1.0f to StubsColors.Bg.copy(alpha = 0.05f),
                     )
                 )
         )
         // Content
         Column(
-            verticalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxSize().padding(10.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.Start,
+            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
                     text = topLabel.uppercase(),
                     fontFamily = StubsFonts.Barlow,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 9.5.sp,
-                    letterSpacing = 0.8.sp,
+                    fontSize = 10.sp,
+                    letterSpacing = 0.6.sp,
                     color = if (sport.best.live) StubsColors.Red else StubsColors.EyebrowLeague,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -467,23 +470,18 @@ fun OnSportTile(
                         model = logoUrl,
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.height(12.dp),
+                        modifier = Modifier.height(11.dp),
                     )
                 }
             }
-            Column {
-                Text(
-                    text = sport.best.name.uppercase(),
-                    fontFamily = StubsFonts.BarlowCondensed,
-                    fontWeight = FontWeight.Black,
-                    fontStyle = FontStyle.Italic,
-                    fontSize = 18.sp,
-                    lineHeight = 18.sp,
-                    color = StubsColors.Paper,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Spacer(Modifier.height(6.dp))
+            com.hannes.stubs.phone.ui.theme.SlantLinesTitle(
+                lines = listOfNotNull(sport.best.a, sport.best.b.takeIf { it.isNotBlank() }),
+                baseSize = 21f,
+                minSize = 14f,
+                availableWidth = 114.dp,
+                center = false,
+            )
         }
     }
 }
@@ -527,13 +525,12 @@ fun SportPageSheet(
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Slashes(count = 3, height = 16.dp)
-                    Text(
-                        text = sport.name.uppercase(),
-                        fontFamily = StubsFonts.BarlowCondensed,
-                        fontWeight = FontWeight.Black,
-                        fontStyle = FontStyle.Italic,
-                        fontSize = 30.sp,
-                        color = StubsColors.Paper,
+                    com.hannes.stubs.phone.ui.theme.SlantLinesTitle(
+                        lines = listOf(sport.name),
+                        baseSize = 30f,
+                        minSize = 20f,
+                        availableWidth = 260.dp,
+                        center = false,
                     )
                 }
             }

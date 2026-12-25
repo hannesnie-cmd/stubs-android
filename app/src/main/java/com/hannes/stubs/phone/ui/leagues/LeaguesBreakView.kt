@@ -29,7 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.font.FontStyle
+import com.hannes.stubs.phone.ui.theme.slant
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -149,11 +149,10 @@ fun LeaguesBreakView(
                                 text = daysLeft.toString(),
                                 fontFamily = StubsFonts.BarlowCondensed,
                                 fontWeight = FontWeight.Black,
-                                fontStyle = FontStyle.Italic,
                                 fontSize = 72.sp,
                                 lineHeight = 64.sp,
                                 color = StubsColors.Paper,
-                                modifier = Modifier.graphicsLayer(transformOrigin = TransformOrigin(0f, 0.5f)),
+                                modifier = Modifier.slant(),
                             )
                         }
                         Column {

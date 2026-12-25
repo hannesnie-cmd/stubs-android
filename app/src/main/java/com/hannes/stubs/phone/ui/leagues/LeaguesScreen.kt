@@ -53,7 +53,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontStyle
+import com.hannes.stubs.phone.ui.theme.TopRow
+import com.hannes.stubs.phone.ui.theme.slant
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -146,21 +147,10 @@ fun LeaguesScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding(),
         ) {
-            // Header
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = PhoneTokens.SIDE_PADDING.dp, vertical = 14.dp),
+            // Top bar: Wordmark + Settings gear (matches iOS LeaguesView TopRow)
+            TopRow(
+                modifier = Modifier.padding(top = 10.dp, bottom = 12.dp),
             ) {
-                Text(
-                    text = state.brand.phoneWord("leagues").uppercase(),
-                    fontFamily = StubsFonts.ArchivoBlack,
-                    fontSize = 22.sp,
-                    letterSpacing = 0.8.sp,
-                    color = StubsColors.Paper,
-                )
                 GlassCircleButton(
                     icon = Icons.Rounded.Settings,
                     contentDescription = "Settings",
@@ -184,87 +174,124 @@ fun LeaguesScreen(
                 return@Column
             }
 
-            // League selector rail with white logo + date/break caption + red lightsaber
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = PhoneTokens.SIDE_PADDING.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            // Unified 66dp smoked glass capsule league rail (matches iOS LeagueStrip)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = PhoneTokens.SIDE_PADDING.dp)
+                    .height(66.dp)
+                    .smokedSurface(shape = CircleShape, elevation = 10.dp),
             ) {
-                items(rows, key = { it.slug }) { row ->
-                    val selected = row.slug == activeRow?.slug
-                    val logoUrl = row.logo ?: state.heroArt?.leagueLogo(row.slug)
-                    val caption = leagueStripCaption(row, state.brand, now)
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .stubsPressScale(pressedScale = 0.94f) {
-                                lastSlugIdx = activeIdx
-                                selectedSlug = row.slug
-                            }
-                            .padding(horizontal = 4.dp),
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    items(rows, key = { it.slug }) { row ->
+                        val selected = row.slug == activeRow?.slug
+                        val logoUrl = row.logo ?: state.heroArt?.leagueLogo(row.slug)
+                        val caption = leagueStripCaption(row, state.brand, now)
+                        val shortName = when (row.label) {
+                            "Premier League" -> "Premier"
+                            "Champions League" -> "UCL"
+                            "Europa League" -> "Europa"
+                            "Carabao Cup" -> "Carabao"
+                            else -> row.label
+                        }
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
                             modifier = Modifier
-                                .height(40.dp)
-                                .smokedSurface(
-                                    shape = CircleShape,
-                                    elevation = if (selected) 8.dp else 2.dp,
-                                    highlightColor = if (selected) StubsColors.Red else null,
+                                .height(58.dp)
+                                .clip(CircleShape)
+                                .then(
+                                    if (selected) Modifier.background(StubsColors.Paper.copy(alpha = 0.09f))
+                                    else Modifier
                                 )
-                                .padding(horizontal = 14.dp),
+                                .stubsPressScale(pressedScale = 0.94f) {
+                                    lastSlugIdx = activeIdx
+                                    selectedSlug = row.slug
+                                }
+                                .padding(horizontal = 12.dp),
                         ) {
-                            if (!logoUrl.isNullOrBlank()) {
-                                AsyncImage(
-                                    model = logoUrl,
-                                    contentDescription = row.label,
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier.size(18.dp),
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                if (!logoUrl.isNullOrBlank()) {
+                                    AsyncImage(
+                                        model = logoUrl,
+                                        contentDescription = row.label,
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier.size(16.dp).alpha(if (selected || !row.onBreak) 1f else 0.45f),
+                                    )
+                                }
+                                Text(
+                                    text = shortName,
+                                    fontFamily = StubsFonts.Barlow,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                                    fontSize = 12.sp,
+                                    letterSpacing = 0.4.sp,
+                                    color = if (selected) StubsColors.Paper else StubsColors.Muted,
+                                    maxLines = 1,
                                 )
                             }
-                            Text(
-                                text = row.label,
-                                fontFamily = StubsFonts.Barlow,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                color = if (selected) StubsColors.Paper else StubsColors.TabInactive,
-                            )
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        if (caption.isNotBlank()) {
-                            Text(
-                                text = caption.uppercase(),
-                                fontFamily = StubsFonts.Barlow,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 9.sp,
-                                letterSpacing = 0.5.sp,
-                                color = if (row.onBreak) StubsColors.Red else if (selected) StubsColors.Paper else StubsColors.Muted,
-                            )
-                        }
-                        if (selected) {
-                            Spacer(Modifier.height(2.dp))
-                            Lightsaber(width = 28.dp, height = 2.dp)
+                            if (caption.isNotBlank()) {
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = caption.uppercase(),
+                                    fontFamily = StubsFonts.Barlow,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 10.sp,
+                                    letterSpacing = 0.4.sp,
+                                    color = if (row.onBreak) StubsColors.Red else if (selected) StubsColors.Paper else StubsColors.NavInactive,
+                                    maxLines = 1,
+                                )
+                            }
+                            if (selected) {
+                                Spacer(Modifier.height(3.dp))
+                                Lightsaber(width = 26.dp, height = PhoneTokens.DOCK_BEAM_HEIGHT.dp)
+                            }
                         }
                     }
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(14.dp))
 
-            // League hero title `///LEAGUE NAME`
+            // LeagueBanner (exact port of iOS LeaguesView LeagueBanner)
             activeRow?.let { row ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                Column(
                     modifier = Modifier.padding(horizontal = PhoneTokens.SIDE_PADDING.dp),
                 ) {
-                    Slashes(count = 3, height = 18.dp)
-                    Spacer(Modifier.width(6.dp))
+                    val eyebrow = if (row.onBreak) {
+                        state.brand.phoneWord("break_winter").ifBlank { "WINTER BREAK" }
+                    } else {
+                        "${row.items.size} UPCOMING"
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Slashes(count = 3, height = 12.dp)
+                        Text(
+                            text = eyebrow.uppercase(),
+                            fontFamily = StubsFonts.Barlow,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            letterSpacing = (12f * 0.12f).sp,
+                            color = StubsColors.EyebrowLeague,
+                            maxLines = 1,
+                        )
+                    }
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         text = row.label.uppercase(),
                         fontFamily = StubsFonts.BarlowCondensed,
-                        fontWeight = FontWeight.Black,
-                        fontStyle = FontStyle.Italic,
-                        fontSize = 30.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 44.sp,
+                        lineHeight = 42.sp,
                         color = StubsColors.Paper,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -496,9 +523,9 @@ private fun AllAtOnceSlotCard(
                             text = (slot.konferenz?.label ?: brand.leaguesWords["slot_marker"] ?: "ALL AT ONCE").uppercase(),
                             fontFamily = StubsFonts.BarlowCondensed,
                             fontWeight = FontWeight.Black,
-                            fontStyle = FontStyle.Italic,
                             fontSize = 22.sp,
                             color = StubsColors.Paper,
+                            modifier = Modifier.slant(),
                         )
                     }
                     Text(

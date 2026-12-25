@@ -42,7 +42,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontStyle
+import com.hannes.stubs.phone.ui.theme.slant
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -123,11 +123,11 @@ fun LineupsSection(
                         text = brand.short(activeSide.team.name).uppercase(),
                         fontFamily = StubsFonts.BarlowCondensed,
                         fontWeight = FontWeight.Black,
-                        fontStyle = FontStyle.Italic,
                         fontSize = 28.sp,
                         color = StubsColors.Paper,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.slant(),
                     )
                     val meta = buildList {
                         activeSide.xi?.squad?.formation?.let { add(it) }

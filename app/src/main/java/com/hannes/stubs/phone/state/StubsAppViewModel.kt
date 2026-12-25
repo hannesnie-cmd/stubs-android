@@ -378,6 +378,7 @@ class StubsAppViewModel(
                 isDemoMode = true,
                 showOnboarding = false,
                 showSettingsSheet = false,
+                showSplash = false,
                 signInError = null,
                 games = demo.loaded.games,
                 windows = demo.loaded.windows,

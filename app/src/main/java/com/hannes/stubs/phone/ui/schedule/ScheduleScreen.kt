@@ -3,10 +3,12 @@ package com.hannes.stubs.phone.ui.schedule
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,16 +22,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
-import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,9 +45,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hannes.stubs.phone.R
@@ -60,24 +60,33 @@ import com.hannes.stubs.phone.core.PhoneTokens
 import com.hannes.stubs.phone.core.pickHeroArt
 import com.hannes.stubs.phone.state.StubsAppViewModel
 import com.hannes.stubs.phone.state.StubsUiState
-import com.hannes.stubs.phone.ui.theme.Atmosphere
 import com.hannes.stubs.phone.ui.theme.ChannelPill
 import com.hannes.stubs.phone.ui.theme.Crest
-import com.hannes.stubs.phone.ui.theme.DirectionalSwapContent
-import com.hannes.stubs.phone.ui.theme.GlassCircleButton
-import com.hannes.stubs.phone.ui.theme.GlassPill
 import com.hannes.stubs.phone.ui.theme.HeroBackdrop
-import com.hannes.stubs.phone.ui.theme.Lightsaber
 import com.hannes.stubs.phone.ui.theme.PaperPill
-import com.hannes.stubs.phone.ui.theme.SlantTitle
+import com.hannes.stubs.phone.ui.theme.PosterTitle
 import com.hannes.stubs.phone.ui.theme.Slashes
 import com.hannes.stubs.phone.ui.theme.StubsColors
 import com.hannes.stubs.phone.ui.theme.StubsFonts
+import com.hannes.stubs.phone.ui.theme.TierSlashes
+import com.hannes.stubs.phone.ui.theme.TopRow
+import com.hannes.stubs.phone.ui.theme.slant
 import com.hannes.stubs.phone.ui.theme.smokedSurface
 import com.hannes.stubs.phone.ui.theme.stubsPressScale
 import java.time.Instant
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
+private val fullWeekdayFmt = DateTimeFormatter.ofPattern("EEEE", Locale.UK)
+
+/**
+ * Schedule (exact port of iOS `ScheduleView.swift` "day poster"):
+ *   - Edge-to-edge day poster (`SchedulePoster`) with left-aligned `60sp` `PosterTitle`
+ *   - Unified 7-day smoked glass capsule (`DayChips`) with solid Paper active thumb
+ *   - Inset-grouped frosted day card (`ScheduleRow` + `KonferenzWindowRow`) flowing into upcoming days
+ *   - Pinned `TopRow` (`STUBS ///` wordmark + compact `All | My Games` capsule)
+ */
 @Composable
 fun ScheduleScreen(
     state: StubsUiState,
@@ -87,7 +96,6 @@ fun ScheduleScreen(
     val today = remember(now) { BerlinTime.tvDay(now) }
     val days = remember(today) { (0L..6L).map { today.plusDays(it) } }
     var selectedDay by remember { mutableStateOf(today) }
-    var lastDay by remember { mutableStateOf(today) }
     var mineOnly by remember { mutableStateOf(false) }
 
     val dayCounts = remember(state.games, days, mineOnly) {
@@ -99,119 +107,76 @@ fun ScheduleScreen(
         }
     }
 
-    val dayGames = remember(state.games, selectedDay, mineOnly) {
+    val gamesByDay = remember(state.games, mineOnly, today) {
         state.games
-            .filter { g ->
-                val d = g.kickoff?.let { BerlinTime.tvDay(it) } ?: today
-                d == selectedDay && (!mineOnly || g.mine || g.starred)
-            }
-            .sortedBy { it.kickoff ?: Instant.MAX }
+            .filter { !mineOnly || it.mine || it.starred }
+            .groupBy { g -> g.kickoff?.let { BerlinTime.tvDay(it) } ?: today }
+            .mapValues { (_, list) -> list.sortedBy { it.kickoff ?: Instant.MAX } }
     }
-    val dayWindows = remember(state.windows, selectedDay) {
-        state.windows.filter { w ->
-            val d = w.start?.let { BerlinTime.tvDay(it) } ?: return@filter false
-            d == selectedDay
-        }
+    val windowsByDay = remember(state.windows) {
+        state.windows.mapNotNull { w ->
+            val d = w.start?.let { BerlinTime.tvDay(it) } ?: return@mapNotNull null
+            d to w
+        }.groupBy({ it.first }, { it.second })
     }
+
+    val effectiveDay = remember(days, selectedDay, gamesByDay) {
+        days.firstOrNull { !it.isBefore(selectedDay) && !gamesByDay[it].isNullOrEmpty() } ?: selectedDay
+    }
+    val dayGames = gamesByDay[effectiveDay].orEmpty()
+    val dayWindows = windowsByDay[effectiveDay].orEmpty()
     val featureGame = remember(dayGames) {
         dayGames.firstOrNull { it.hero } ?: dayGames.firstOrNull { it.mine } ?: dayGames.firstOrNull()
     }
-    val listGames = remember(dayGames, featureGame) {
-        if (dayGames.size > 1 && featureGame != null) dayGames.filter { it.tvgId != featureGame.tvgId } else dayGames
+    val laterDays = remember(days, effectiveDay, gamesByDay) {
+        days.filter { it.isAfter(effectiveDay) && !gamesByDay[it].isNullOrEmpty() }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(StubsColors.Bg)) {
-        Atmosphere(opacity = 0.16f)
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(StubsColors.Bg)) {
+        val screenW = maxWidth
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding(),
+        LazyColumn(
+            contentPadding = PaddingValues(bottom = (PhoneTokens.DOCK_HEIGHT + PhoneTokens.DOCK_BOTTOM + 36).dp),
+            modifier = Modifier.fillMaxSize(),
         ) {
-            // Header + Settings gear
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = PhoneTokens.SIDE_PADDING.dp, vertical = 14.dp),
-            ) {
-                Text(
-                    text = state.brand.phoneWord("schedule").uppercase(),
-                    fontFamily = StubsFonts.ArchivoBlack,
-                    fontSize = 22.sp,
-                    letterSpacing = 0.8.sp,
-                    color = StubsColors.Paper,
-                )
-                GlassCircleButton(
-                    icon = Icons.Rounded.Settings,
-                    contentDescription = "Settings",
-                    size = PhoneTokens.GEAR.dp,
-                    onClick = viewModel::openSettings,
-                )
-            }
-
-            // Segmented control: All / My Games
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = PhoneTokens.SIDE_PADDING.dp)
-                    .height(PhoneTokens.SEGMENT_HEIGHT.dp)
-                    .smokedSurface(shape = CircleShape, elevation = 6.dp)
-                    .padding(3.dp),
-            ) {
-                SegmentChip(
-                    label = state.brand.phoneWord("all"),
-                    selected = !mineOnly,
-                    onClick = { mineOnly = false },
-                    modifier = Modifier.weight(1f),
-                )
-                SegmentChip(
-                    label = state.brand.phoneWord("mine"),
-                    selected = mineOnly,
-                    onClick = { mineOnly = true },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            Spacer(Modifier.height(14.dp))
-
-            // 7-day horizontal date strip (empty days dimmed & disabled)
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = PhoneTokens.SIDE_PADDING.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(days, key = { it.toString() }) { day ->
-                    val selected = day == selectedDay
-                    val count = dayCounts[day] ?: 0
-                    DayPill(
-                        day = day,
-                        isToday = day == today,
-                        selected = selected,
-                        gameCount = count,
-                        onClick = {
-                            if (count > 0 || selected) {
-                                lastDay = selectedDay
-                                selectedDay = day
-                            }
-                        },
+            // 1. Edge-to-edge Schedule Poster
+            item(key = "schedule_poster") {
+                if (featureGame != null) {
+                    SchedulePoster(
+                        game = featureGame,
+                        brand = state.brand,
+                        heroArt = state.heroArt,
+                        isLive = featureGame.isLive(now),
+                        availableWidth = screenW - (PhoneTokens.SIDE_PADDING * 2).dp,
+                        onOpen = { viewModel.openBriefing(featureGame) },
+                        onLongClick = { viewModel.openGameMenu(featureGame) },
                     )
+                } else {
+                    Spacer(Modifier.height(120.dp))
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
+            // 2. Unified 7-day glass capsule (exact port of iOS DayChips)
+            item(key = "day_chips") {
+                DayChips(
+                    days = days,
+                    today = today,
+                    selected = effectiveDay,
+                    hasGames = { (dayCounts[it] ?: 0) > 0 },
+                    onSelect = { selectedDay = it },
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                )
+                Spacer(Modifier.height(14.dp))
+            }
 
-            DirectionalSwapContent(
-                targetState = selectedDay,
-                direction = if (!selectedDay.isBefore(lastDay)) 1 else -1,
-                label = "schedule_day",
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-            ) { _ ->
-                if (dayGames.isEmpty() && dayWindows.isEmpty()) {
+            // 3. Selected day frosted inset-grouped sheet
+            if (dayGames.isEmpty() && dayWindows.isEmpty()) {
+                item(key = "empty_day") {
                     Box(
                         contentAlignment = Alignment.Center,
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 32.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 32.dp, vertical = 48.dp),
                     ) {
                         Text(
                             text = state.brand.phoneWord("day_empty"),
@@ -220,85 +185,139 @@ fun ScheduleScreen(
                             color = StubsColors.Muted,
                         )
                     }
-                } else {
-                    LazyColumn(
-                        contentPadding = PaddingValues(
-                            start = PhoneTokens.SIDE_PADDING.dp,
-                            end = PhoneTokens.SIDE_PADDING.dp,
-                            bottom = (PhoneTokens.DOCK_HEIGHT + 34).dp,
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        if (featureGame != null && dayGames.size > 1) {
-                            item(key = "feature_${featureGame.tvgId}") {
-                                ScheduleFeatureCard(
-                                    game = featureGame,
-                                    brand = state.brand,
-                                    heroArt = state.heroArt,
-                                    isLive = featureGame.isLive(now),
-                                    onWatch = { viewModel.launchPlayer(featureGame) },
-                                    onBriefing = { viewModel.openBriefing(featureGame) },
-                                    onLongClick = { viewModel.openGameMenu(featureGame) },
-                                )
-                            }
-                        }
-
-                        items(dayWindows, key = { "win_${it.id}" }) { win ->
-                            KonferenzWindowRow(
-                                window = win,
-                                brand = state.brand,
-                                isLive = win.isLive(now),
-                                onWatch = {
-                                    val first = win.copies.firstOrNull() ?: return@KonferenzWindowRow
-                                    viewModel.launchPlayer(
-                                        Game(
-                                            tvgId = win.id,
-                                            title = win.label,
-                                            channel = first,
-                                            copies = win.copies,
-                                            kickoff = win.start,
-                                            end = win.end,
-                                            competition = win.competition,
-                                        )
-                                    )
-                                },
-                            )
-                        }
-
-                        items(listGames, key = { it.tvgId }) { game ->
-                            FixtureCard(
-                                game = game,
-                                brand = state.brand,
-                                heroArt = state.heroArt,
-                                isLive = game.isLive(now),
-                                onOpenBriefing = { viewModel.openBriefing(game) },
-                                onWatch = { viewModel.launchPlayer(game) },
-                                onToggleKeep = { viewModel.toggleKeepGame(game.tvgId) },
-                                onLongClick = { viewModel.openGameMenu(game) },
-                            )
-                        }
-                    }
                 }
+            } else {
+                item(key = "day_sheet_$effectiveDay") {
+                    DaySheet(
+                        games = dayGames,
+                        windows = dayWindows,
+                        brand = state.brand,
+                        now = now,
+                        onOpenBriefing = viewModel::openBriefing,
+                        onWatch = viewModel::launchPlayer,
+                        onLongClick = viewModel::openGameMenu,
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    )
+                }
+            }
+
+            // 4. Subsequent days under sheared condensed weekday headers
+            laterDays.forEach { d ->
+                item(key = "heading_$d") {
+                    Text(
+                        text = d.format(fullWeekdayFmt).uppercase(),
+                        fontFamily = StubsFonts.BarlowCondensed,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 34.sp,
+                        color = StubsColors.Paper,
+                        modifier = Modifier
+                            .padding(horizontal = (PhoneTokens.SIDE_PADDING + 6).dp)
+                            .padding(top = 26.dp, bottom = 12.dp)
+                            .slant(),
+                    )
+                }
+                item(key = "sheet_$d") {
+                    DaySheet(
+                        games = gamesByDay[d].orEmpty(),
+                        windows = windowsByDay[d].orEmpty(),
+                        brand = state.brand,
+                        now = now,
+                        onOpenBriefing = viewModel::openBriefing,
+                        onWatch = viewModel::launchPlayer,
+                        onLongClick = viewModel::openGameMenu,
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    )
+                }
+            }
+        }
+
+        // 5. Pinned TopRow with Wordmark left + compact MineAllToggle capsule right
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        0f to StubsColors.Bg.copy(alpha = 0.78f),
+                        0.65f to StubsColors.Bg.copy(alpha = 0.42f),
+                        1f to Color.Transparent,
+                    )
+                )
+                .statusBarsPadding()
+                .padding(top = 10.dp, bottom = 16.dp),
+        ) {
+            TopRow {
+                MineAllToggle(
+                    mineOnly = mineOnly,
+                    mineLabel = state.brand.phoneWord("mine").ifBlank { "My Games" },
+                    allLabel = state.brand.phoneWord("all").ifBlank { "All" },
+                    onToggle = { mineOnly = it },
+                )
             }
         }
     }
 }
 
+@Composable
+private fun MineAllToggle(
+    mineOnly: Boolean,
+    mineLabel: String,
+    allLabel: String,
+    onToggle: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .height(PhoneTokens.SEGMENT_HEIGHT.dp)
+            .smokedSurface(shape = CircleShape, elevation = 8.dp)
+            .padding(3.dp),
+    ) {
+        ToggleSegment(label = mineLabel, selected = mineOnly, onClick = { onToggle(true) })
+        ToggleSegment(label = allLabel, selected = !mineOnly, onClick = { onToggle(false) })
+    }
+}
+
+@Composable
+private fun ToggleSegment(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val bg by animateColorAsState(if (selected) StubsColors.Paper else Color.Transparent, label = "seg_bg")
+    val fg by animateColorAsState(if (selected) StubsColors.Bg else StubsColors.NavInactive, label = "seg_fg")
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .height((PhoneTokens.SEGMENT_HEIGHT - 6).dp)
+            .clip(CircleShape)
+            .background(bg)
+            .stubsPressScale(pressedScale = 0.95f, onClick = onClick)
+            .padding(horizontal = 13.dp),
+    ) {
+        Text(
+            text = label,
+            fontFamily = StubsFonts.Barlow,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+            color = fg,
+            maxLines = 1,
+        )
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ScheduleFeatureCard(
+private fun SchedulePoster(
     game: Game,
     brand: BrandConfig,
     heroArt: HeroArtIndex?,
     isLive: Boolean,
-    onWatch: () -> Unit,
-    onBriefing: () -> Unit,
+    availableWidth: Dp,
+    onOpen: () -> Unit,
     onLongClick: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
     val (l1, l2) = game.displayMatchup(brand)
-    val sep = game.matchupSeparator(brand)
+    val sep = game.matchupSeparator(brand).ifBlank { "VS" }
     val pick = remember(game, heroArt) {
         pickHeroArt(heroArt, tier = 1, clubs = listOfNotNull(game.home?.id, game.away?.id), competitionKey = game.competitionKey, sport = game.sport)
     }
@@ -306,14 +325,9 @@ private fun ScheduleFeatureCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(236.dp)
-            .smokedSurface(
-                shape = RoundedCornerShape(22.dp),
-                elevation = 12.dp,
-                highlightColor = if (isLive) StubsColors.Red else null,
-            )
+            .height(380.dp)
             .combinedClickable(
-                onClick = onBriefing,
+                onClick = onOpen,
                 onLongClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     onLongClick()
@@ -326,50 +340,335 @@ private fun ScheduleFeatureCard(
             fallbackRes = R.drawable.onb_hero_floodlights,
             modifier = Modifier.fillMaxSize(),
         )
+
         Column(
-            verticalArrangement = Arrangement.Bottom,
-            modifier = Modifier.fillMaxSize().padding(18.dp),
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(horizontal = PhoneTokens.SIDE_PADDING.dp)
+                .padding(bottom = 16.dp),
         ) {
+            // Eyebrow: /// MUST WATCH | BUNDESLIGA
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth(),
             ) {
-                if (isLive) {
+                if (game.tier != null) {
+                    TierSlashes(tier = game.tier, sizeSp = 14f, litColor = StubsColors.Red)
                     Text(
-                        text = brand.stubWord("live"),
+                        text = brand.tierLabel(game.tier).uppercase(),
                         fontFamily = StubsFonts.Barlow,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
-                        letterSpacing = 1.sp,
+                        fontSize = 12.sp,
+                        letterSpacing = (12f * 0.11f).sp,
                         color = StubsColors.Paper,
-                        modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(StubsColors.Red).padding(horizontal = 6.dp, vertical = 2.dp),
+                        maxLines = 1,
                     )
+                    Box(Modifier.width(1.dp).height(11.dp).background(StubsColors.Paper.copy(alpha = 0.30f)))
                 }
                 Text(
                     text = (game.competitionShort ?: game.competition.orEmpty()).uppercase(),
                     fontFamily = StubsFonts.Barlow,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    letterSpacing = 1.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp,
+                    letterSpacing = (12f * 0.11f).sp,
                     color = StubsColors.EyebrowLeague,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (game.tier != null) {
-                    Slashes(count = if (game.tier == "make_time") 3 else 2, height = 9.dp)
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            // 60sp left-aligned 2-line PosterTitle with inline red VS
+            PosterTitle(
+                line1 = l1,
+                separator = sep,
+                line2 = l2,
+                baseSize = 58f,
+                minSize = 30f,
+                availableWidth = availableWidth,
+            )
+
+            Spacer(Modifier.height(14.dp))
+
+            // When and where (exact port of ScheduleView.swift)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(11.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                val timeText = if (isLive) brand.stubWord("live").uppercase()
+                else game.kickoff?.let { BerlinTime.clock(it) } ?: "TBD"
+                Text(
+                    text = timeText,
+                    fontFamily = StubsFonts.Barlow,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = if (isLive) StubsColors.Red else StubsColors.Paper,
+                )
+                val ch = game.broadcaster ?: game.channel.name
+                if (ch.isNotBlank()) {
+                    Box(Modifier.width(1.dp).height(14.dp).background(StubsColors.Paper.copy(alpha = 0.40f)))
+                    ChannelPill(
+                        name = ch,
+                        logoUrl = heroArt?.broadcasterLogo(ch),
+                        sizeSp = 12f,
+                    )
                 }
                 Spacer(Modifier.weight(1f))
-                (game.broadcaster ?: game.channel.name).takeIf { it.isNotBlank() }?.let { ch ->
-                    ChannelPill(name = ch, logoUrl = heroArt?.broadcasterLogo(ch), isLive = isLive)
+                if (game.starred) {
+                    Icon(
+                        imageVector = Icons.Rounded.Star,
+                        contentDescription = "Kept",
+                        tint = StubsColors.Red,
+                        modifier = Modifier.size(16.dp),
+                    )
                 }
             }
-            Spacer(Modifier.height(6.dp))
-            SlantTitle(line1 = l1, separator = sep, line2 = l2, maxFontSize = 36f, minFontSize = 26f)
-            Spacer(Modifier.height(10.dp))
+        }
+    }
+}
+
+@Composable
+private fun DayChips(
+    days: List<LocalDate>,
+    today: LocalDate,
+    selected: LocalDate,
+    hasGames: (LocalDate) -> Boolean,
+    onSelect: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .smokedSurface(shape = CircleShape, elevation = 8.dp)
+            .padding(4.dp),
+    ) {
+        days.forEach { d ->
+            val on = d == selected
+            val empty = !hasGames(d)
+            val bg by animateColorAsState(if (on) StubsColors.Paper else Color.Transparent, label = "day_bg")
+            val fg by animateColorAsState(if (on) StubsColors.Bg else StubsColors.Paper, label = "day_fg")
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(PhoneTokens.DAY_STRIP_HEIGHT.dp)
+                    .clip(CircleShape)
+                    .background(bg)
+                    .alpha(if (empty && !on) 0.36f else 1f)
+                    .clickable(enabled = !empty || on) { onSelect(d) },
+            ) {
+                Text(
+                    text = if (d == today) "TODAY" else BerlinTime.shortWeekday(d).uppercase(),
+                    fontFamily = StubsFonts.Barlow,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 10.5.sp,
+                    letterSpacing = 0.4.sp,
+                    color = fg.copy(alpha = if (on) 0.65f else 0.72f),
+                    maxLines = 1,
+                )
+                Text(
+                    text = d.dayOfMonth.toString(),
+                    fontFamily = StubsFonts.Barlow,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp,
+                    color = fg,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DaySheet(
+    games: List<Game>,
+    windows: List<GameWindow>,
+    brand: BrandConfig,
+    now: Instant,
+    onOpenBriefing: (Game) -> Unit,
+    onWatch: (Game) -> Unit,
+    onLongClick: (Game) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(26.dp)
+    val grouped = remember(games) {
+        games.groupBy { it.competitionShort ?: it.competition ?: "" }
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(StubsColors.Paper.copy(alpha = 0.06f))
+            .border(0.75.dp, StubsColors.Paper.copy(alpha = 0.13f), shape)
+            .padding(bottom = 6.dp),
+    ) {
+        windows.forEach { win ->
+            KonferenzWindowRow(
+                window = win,
+                brand = brand,
+                isLive = win.isLive(now),
+                onWatch = {
+                    val first = win.copies.firstOrNull() ?: return@KonferenzWindowRow
+                    onWatch(
+                        Game(
+                            tvgId = win.id,
+                            title = win.label,
+                            channel = first,
+                            copies = win.copies,
+                            kickoff = win.start,
+                            end = win.end,
+                            competition = win.competition,
+                        )
+                    )
+                },
+            )
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = StubsColors.Paper.copy(alpha = 0.12f),
+                modifier = Modifier.padding(horizontal = 18.dp),
+            )
+        }
+
+        grouped.entries.forEach { (league, sectionGames) ->
+            if (league.isNotBlank()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp)
+                        .padding(top = 15.dp, bottom = 4.dp),
+                ) {
+                    Text(
+                        text = league,
+                        fontFamily = StubsFonts.Barlow,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.5.sp,
+                        color = StubsColors.Paper.copy(alpha = 0.66f),
+                        maxLines = 1,
+                    )
+                    sectionGames.firstOrNull { !it.round.isNullOrBlank() }?.round?.let { round ->
+                        Text(
+                            text = round,
+                            fontFamily = StubsFonts.Barlow,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp,
+                            color = StubsColors.Paper.copy(alpha = 0.48f),
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+            sectionGames.forEachIndexed { i, g ->
+                if (i > 0) {
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = StubsColors.Paper.copy(alpha = 0.12f),
+                        modifier = Modifier.padding(horizontal = 18.dp),
+                    )
+                }
+                ScheduleRow(
+                    game = g,
+                    brand = brand,
+                    isLive = g.isLive(now),
+                    onOpen = { onOpenBriefing(g) },
+                    onLongClick = { onLongClick(g) },
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ScheduleRow(
+    game: Game,
+    brand: BrandConfig,
+    isLive: Boolean,
+    onOpen: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    val (l1, l2) = game.displayMatchup(brand)
+    val timeText = if (isLive) brand.stubWord("live").uppercase()
+    else game.kickoff?.let { BerlinTime.clock(it) } ?: "TBD"
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                onClick = onOpen,
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongClick()
+                },
+            )
+            .padding(horizontal = 18.dp, vertical = 13.dp),
+    ) {
+        Text(
+            text = timeText,
+            fontFamily = StubsFonts.Barlow,
+            fontWeight = FontWeight.Bold,
+            fontSize = 17.sp,
+            color = if (isLive) StubsColors.Red else StubsColors.Paper,
+            maxLines = 1,
+            modifier = Modifier.width(50.dp),
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PaperPill(text = if (isLive) brand.stubWord("watch_live") else brand.stubWord("watch_short"), icon = Icons.Rounded.PlayArrow, height = 38.dp, onClick = onWatch)
-                GlassPill(text = brand.stubWord("briefing_short"), icon = Icons.Rounded.Description, height = 38.dp, onClick = onBriefing)
+                Crest(url = game.homeCrest, abbr = game.homeAbbr ?: l1.take(3), size = 24.dp)
+                Text(
+                    text = l1,
+                    fontFamily = StubsFonts.Barlow,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 16.sp,
+                    color = StubsColors.Paper,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (!l2.isNullOrBlank()) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Crest(url = game.awayCrest, abbr = game.awayAbbr ?: l2.take(3), size = 24.dp)
+                    Text(
+                        text = l2,
+                        fontFamily = StubsFonts.Barlow,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 16.sp,
+                        color = StubsColors.Paper,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (game.starred) {
+                    Icon(Icons.Rounded.Star, contentDescription = "Kept", tint = StubsColors.Red, modifier = Modifier.size(12.dp))
+                }
+                TierSlashes(tier = game.tier, sizeSp = 15f)
+            }
+            val ch = game.broadcaster ?: game.channel.name
+            if (ch.isNotBlank()) {
+                Text(
+                    text = ch,
+                    fontFamily = StubsFonts.Barlow,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.5.sp,
+                    color = StubsColors.Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -387,134 +686,61 @@ private fun KonferenzWindowRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier
             .fillMaxWidth()
-            .smokedSurface(
-                shape = RoundedCornerShape(PhoneTokens.CARD_RADIUS.dp),
-                elevation = 8.dp,
-                highlightColor = if (isLive) StubsColors.Red else null,
-            )
             .background(
                 Brush.horizontalGradient(
-                    0f to StubsColors.Red.copy(alpha = 0.24f),
-                    0.55f to Color.Transparent,
+                    0f to StubsColors.Red.copy(alpha = 0.22f),
+                    0.6f to Color.Transparent,
                 )
             )
-            .stubsPressScale(pressedScale = 0.97f, onClick = onWatch)
-            .padding(16.dp),
+            .stubsPressScale(pressedScale = 0.98f, onClick = onWatch)
+            .padding(horizontal = 18.dp, vertical = 14.dp),
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Slashes(count = 3, height = 9.dp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = (brand.windowMarkers["football"] ?: "KONFERENZ").uppercase(),
                     fontFamily = StubsFonts.Barlow,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp,
-                    letterSpacing = 1.sp,
-                    color = StubsColors.Red,
+                    fontSize = 10.5.sp,
+                    letterSpacing = 0.9.sp,
+                    color = StubsColors.Paper,
+                    modifier = Modifier
+                        .border(1.dp, StubsColors.Red, RoundedCornerShape(4.dp))
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+                Text(
+                    text = "${window.children.size} MATCHES · ${window.start?.let { BerlinTime.clock(it) }.orEmpty()}".uppercase(),
+                    fontFamily = StubsFonts.Barlow,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp,
+                    letterSpacing = 0.6.sp,
+                    color = StubsColors.Muted,
+                    maxLines = 1,
                 )
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(5.dp))
             Text(
                 text = window.label,
-                fontFamily = StubsFonts.BarlowCondensed,
-                fontWeight = FontWeight.Black,
-                fontStyle = FontStyle.Italic,
-                fontSize = 21.sp,
+                fontFamily = StubsFonts.Barlow,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 16.sp,
                 color = StubsColors.Paper,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = "${window.children.size} games · ${window.start?.let { BerlinTime.clock(it) }.orEmpty()}",
-                fontFamily = StubsFonts.Barlow,
-                fontSize = 12.sp,
-                color = StubsColors.Muted,
-            )
         }
-        PaperPill(text = brand.stubWord("watch_short"), icon = Icons.Rounded.PlayArrow, height = 36.dp, onClick = onWatch)
-    }
-}
-
-@Composable
-private fun SegmentChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val bg by animateColorAsState(if (selected) StubsColors.Paper else Color.Transparent, label = "seg_bg")
-    val fg by animateColorAsState(if (selected) StubsColors.Bg else StubsColors.TabInactive, label = "seg_fg")
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .fillMaxSize()
-            .clip(CircleShape)
-            .background(bg)
-            .stubsPressScale(pressedScale = 0.96f, onClick = onClick),
-    ) {
-        Text(
-            text = label,
-            fontFamily = StubsFonts.Barlow,
-            fontWeight = FontWeight.Bold,
-            fontSize = 13.sp,
-            color = fg,
+        PaperPill(
+            text = if (isLive) brand.stubWord("watch_live") else brand.stubWord("watch_short"),
+            icon = Icons.Rounded.PlayArrow,
+            height = 36.dp,
+            onClick = onWatch,
         )
     }
 }
 
-@Composable
-private fun DayPill(
-    day: LocalDate,
-    isToday: Boolean,
-    selected: Boolean,
-    gameCount: Int,
-    onClick: () -> Unit,
-) {
-    val hasGames = gameCount > 0 || selected
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = Modifier
-            .width(58.dp)
-            .height(PhoneTokens.DAY_STRIP_HEIGHT.dp)
-            .alpha(if (hasGames) 1f else 0.42f)
-            .smokedSurface(
-                shape = RoundedCornerShape(PhoneTokens.DAY_STRIP_RADIUS.dp),
-                elevation = if (selected) 8.dp else 2.dp,
-                highlightColor = if (selected) StubsColors.Paper else null,
-            )
-            .clickable(enabled = hasGames, onClick = onClick)
-            .padding(vertical = 4.dp),
-    ) {
-        Text(
-            text = if (isToday) "TODAY" else BerlinTime.shortWeekday(day),
-            fontFamily = StubsFonts.Barlow,
-            fontWeight = FontWeight.Bold,
-            fontSize = 10.sp,
-            letterSpacing = 0.6.sp,
-            color = if (selected) StubsColors.Paper else StubsColors.Muted,
-        )
-        Text(
-            text = day.dayOfMonth.toString(),
-            fontFamily = StubsFonts.BarlowCondensed,
-            fontWeight = FontWeight.Bold,
-            fontSize = PhoneTokens.DAY_NUMBER.sp,
-            color = if (selected) StubsColors.Paper else StubsColors.TabInactive,
-        )
-        Spacer(Modifier.height(2.dp))
-        if (selected) {
-            Lightsaber(width = 24.dp, height = 2.5.dp)
-        } else if (gameCount > 0) {
-            Box(
-                modifier = Modifier
-                    .size(4.dp)
-                    .clip(CircleShape)
-                    .background(StubsColors.Hairline),
-            )
-        }
-    }
-}
-
+/**
+ * Shared FixtureCard kept exported for callers outside ScheduleScreen.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FixtureCard(
@@ -552,16 +778,12 @@ fun FixtureCard(
             )
             .padding(16.dp),
     ) {
-        // Eyebrow row
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = league,
                     fontFamily = StubsFonts.Barlow,
@@ -570,9 +792,7 @@ fun FixtureCard(
                     letterSpacing = 0.8.sp,
                     color = StubsColors.EyebrowLeague,
                 )
-                if (game.tier != null) {
-                    Slashes(count = if (game.tier == "make_time") 3 else 2, height = 9.dp)
-                }
+                TierSlashes(tier = game.tier, sizeSp = 12f)
                 if (game.mine) {
                     Text(
                         text = "MY TEAM",
@@ -586,122 +806,35 @@ fun FixtureCard(
             }
             Text(
                 text = timeText,
-                fontFamily = StubsFonts.BarlowSemiCondensed,
+                fontFamily = StubsFonts.Barlow,
                 fontWeight = FontWeight.Bold,
-                fontSize = PhoneTokens.ROW_TIME.sp,
+                fontSize = 14.sp,
                 color = if (isLive) StubsColors.Red else StubsColors.Paper,
             )
         }
-
         Spacer(Modifier.height(10.dp))
-
-        // Teams + Crests
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.weight(1f),
-            ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Crest(
-                        url = if (game.awayFirst(brand)) game.awayCrest else game.homeCrest,
-                        abbr = if (game.awayFirst(brand)) (game.awayAbbr ?: line1.take(3)) else (game.homeAbbr ?: line1.take(3)),
-                        size = PhoneTokens.ROW_CREST.dp,
-                    )
-                    Text(
-                        text = line1,
-                        fontFamily = StubsFonts.Barlow,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = PhoneTokens.ROW_TEAM.sp,
-                        color = StubsColors.Paper,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Crest(url = game.homeCrest, abbr = game.homeAbbr ?: line1.take(3), size = 24.dp)
+                    Text(line1, fontFamily = StubsFonts.Barlow, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = StubsColors.Paper, maxLines = 1)
                 }
                 if (!line2.isNullOrBlank()) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Crest(
-                            url = if (game.awayFirst(brand)) game.homeCrest else game.awayCrest,
-                            abbr = if (game.awayFirst(brand)) (game.homeAbbr ?: line2.take(3)) else (game.awayAbbr ?: line2.take(3)),
-                            size = PhoneTokens.ROW_CREST.dp,
-                        )
-                        Text(
-                            text = line2,
-                            fontFamily = StubsFonts.Barlow,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = PhoneTokens.ROW_TEAM.sp,
-                            color = StubsColors.Paper,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        Crest(url = game.awayCrest, abbr = game.awayAbbr ?: line2.take(3), size = 24.dp)
+                        Text(line2, fontFamily = StubsFonts.Barlow, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = StubsColors.Paper, maxLines = 1)
                     }
                 }
             }
-
-            // Right actions: Watch button + Keep bookmark
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (playable) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(if (isLive) StubsColors.Paper else Color(0xFF232323))
-                            .stubsPressScale(pressedScale = 0.94f, onClick = onWatch)
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.PlayArrow,
-                            contentDescription = "Watch",
-                            tint = if (isLive) StubsColors.Bg else StubsColors.Paper,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(Modifier.width(2.dp))
-                        Text(
-                            text = "Watch",
-                            fontFamily = StubsFonts.Barlow,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                            color = if (isLive) StubsColors.Bg else StubsColors.Paper,
-                        )
-                    }
-                }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = if (game.starred || game.mine) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                    contentDescription = "Keep game",
-                    tint = if (game.starred || game.mine) StubsColors.Red else StubsColors.Muted,
-                    modifier = Modifier
-                        .size(22.dp)
-                        .clickable(onClick = onToggleKeep),
+                    imageVector = if (game.starred) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                    contentDescription = "Keep",
+                    tint = if (game.starred) StubsColors.Red else StubsColors.Muted,
+                    modifier = Modifier.size(22.dp).clickable(onClick = onToggleKeep),
                 )
-            }
-        }
-
-        // Story/summary + channel pill footer
-        val sub = game.summary ?: game.aim ?: game.story
-        if (!sub.isNullOrBlank() || game.channel.name.isNotBlank()) {
-            Spacer(Modifier.height(10.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = sub.orEmpty(),
-                    fontFamily = StubsFonts.Barlow,
-                    fontSize = 13.sp,
-                    color = StubsColors.Muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(end = 8.dp),
-                )
-                if (game.channel.name.isNotBlank()) {
-                    ChannelPill(name = game.channel.name, logoUrl = heroArt?.broadcasterLogo(game.channel.name), isLive = isLive)
+                if (playable) {
+                    PaperPill(text = brand.stubWord("watch_short"), icon = Icons.Rounded.PlayArrow, height = 34.dp, onClick = onWatch)
                 }
             }
         }

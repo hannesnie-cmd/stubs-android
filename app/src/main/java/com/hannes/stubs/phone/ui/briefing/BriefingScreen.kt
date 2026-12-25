@@ -60,6 +60,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import com.hannes.stubs.phone.ui.theme.slant
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -167,18 +168,33 @@ fun BriefingScreen(
                 .padding(bottom = 112.dp),
         ) {
             // Top bar: Back, Keep bookmark (long-press opens GameMenu), Reminder bell
+            // Top bar: Back + BRIEFING /// on left, Keep + Reminder bell on right (matches iOS BriefingView)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = PhoneTokens.SIDE_PADDING.dp, vertical = 14.dp),
+                    .padding(horizontal = PhoneTokens.SIDE_PADDING.dp, vertical = 12.dp),
             ) {
-                GlassCircleButton(
-                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Back",
-                    onClick = onBack,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    GlassCircleButton(
+                        icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        onClick = onBack,
+                    )
+                    Text(
+                        text = brand.phoneWord("briefing_title").ifBlank { "BRIEFING" }.uppercase(),
+                        fontFamily = StubsFonts.Barlow,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        letterSpacing = (14f * 0.12f).sp,
+                        color = StubsColors.Paper,
+                    )
+                    Slashes(count = 3, height = 14.dp)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (onToggleKeep != null) {
                         Box(
@@ -215,62 +231,115 @@ fun BriefingScreen(
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(14.dp))
 
-            // Matchup Hero Header
+            // Matchup Hero Header (exact port of iOS MatchHeader: 56dp crests flanking centred stacked names)
             Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = PhoneTokens.SIDE_PADDING.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Slashes(count = 3, height = 9.dp)
-                    Text(
-                        text = listOfNotNull(
-                            briefing?.competition ?: game.competitionShort ?: game.competition,
-                            briefing?.round ?: game.round,
-                        ).joinToString(" · ").uppercase(),
-                        fontFamily = StubsFonts.Barlow,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        letterSpacing = 1.sp,
-                        color = StubsColors.EyebrowLeague,
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Crest(url = game.homeCrest, abbr = game.homeAbbr ?: line1.take(3), size = 34.dp, accentHex = briefing?.home?.colour)
-                    if (!line2.isNullOrBlank()) {
-                        Crest(url = game.awayCrest, abbr = game.awayAbbr ?: line2.take(3), size = 34.dp, accentHex = briefing?.away?.colour)
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                SlantTitle(line1 = line1, separator = sep, line2 = line2, maxFontSize = 46f, minFontSize = 32f)
-                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = listOfNotNull(
+                        briefing?.competition ?: game.competitionShort ?: game.competition,
+                        briefing?.round ?: game.round,
+                    ).joinToString(" · ").uppercase(),
+                    fontFamily = StubsFonts.Barlow,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    letterSpacing = (13f * 0.14f).sp,
+                    color = StubsColors.EyebrowLeague,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                )
+                Spacer(Modifier.height(14.dp))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    val kickStr = game.kickoff?.let { "${BerlinTime.homeDayLabel(BerlinTime.tvDay(it), now)} · ${BerlinTime.clock(it)}" }
-                    val meta = listOfNotNull(kickStr, briefing?.venue ?: game.venue).joinToString(" · ")
-                    Text(
-                        text = meta,
-                        fontFamily = StubsFonts.BarlowSemiCondensed,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp,
-                        color = StubsColors.EyebrowLeague,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
+                    Crest(
+                        url = game.homeCrest,
+                        abbr = game.homeAbbr ?: line1.take(3),
+                        size = 56.dp,
+                        accentHex = briefing?.home?.colour,
                     )
-                    (briefing?.tv ?: game.channel.name).takeIf { it.isNotBlank() }?.let { ch ->
-                        ChannelPill(
-                            name = ch,
-                            logoUrl = heroArt?.broadcasterLogo(ch),
-                            isLive = game.isLive(now),
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            text = line1.uppercase(),
+                            fontFamily = StubsFonts.BarlowCondensed,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 42.sp,
+                            lineHeight = 38.sp,
+                            color = StubsColors.Paper,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (!line2.isNullOrBlank()) {
+                            Text(
+                                text = sep.uppercase(),
+                                fontFamily = StubsFonts.BarlowCondensed,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 24.sp,
+                                lineHeight = 20.sp,
+                                color = StubsColors.Red,
+                                textAlign = TextAlign.Center,
+                            )
+                            Text(
+                                text = line2.uppercase(),
+                                fontFamily = StubsFonts.BarlowCondensed,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 42.sp,
+                                lineHeight = 38.sp,
+                                color = StubsColors.Paper,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    if (!line2.isNullOrBlank()) {
+                        Crest(
+                            url = game.awayCrest,
+                            abbr = game.awayAbbr ?: line2.take(3),
+                            size = 56.dp,
+                            accentHex = briefing?.away?.colour,
                         )
                     }
                 }
+                Spacer(Modifier.height(14.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    val kickStr = game.kickoff?.let { "${BerlinTime.homeDayLabel(BerlinTime.tvDay(it), now)}, ${BerlinTime.clock(it)}" }
+                    val meta = listOfNotNull(kickStr, briefing?.venue ?: game.venue).joinToString("  ·  ")
+                    Text(
+                        text = meta,
+                        fontFamily = StubsFonts.Barlow,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
+                        color = StubsColors.Paper,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    (briefing?.tv ?: game.channel.name).takeIf { it.isNotBlank() }?.let { ch ->
+                        Spacer(Modifier.width(10.dp))
+                        ChannelPill(
+                            name = ch,
+                            logoUrl = heroArt?.broadcasterLogo(ch),
+                            sizeSp = 11f,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                HorizontalDivider(thickness = 0.5.dp, color = StubsColors.Hairline)
             }
 
             Spacer(Modifier.height(20.dp))
@@ -890,9 +959,9 @@ private fun FullTableSheet(
                 text = "${table.name.uppercase()} · ${brand.phoneWord("full_table").uppercase()}",
                 fontFamily = StubsFonts.BarlowCondensed,
                 fontWeight = FontWeight.Black,
-                fontStyle = FontStyle.Italic,
                 fontSize = 24.sp,
                 color = StubsColors.Paper,
+                modifier = Modifier.slant(),
             )
             Spacer(Modifier.height(12.dp))
             table.groups.forEach { g ->

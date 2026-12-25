@@ -53,7 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.text.font.FontStyle
+import com.hannes.stubs.phone.ui.theme.slant
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -390,11 +390,11 @@ private fun AlwaysOnPlayerScreen(
                         text = currentItem?.words ?: card.name,
                         fontFamily = StubsFonts.BarlowCondensed,
                         fontWeight = FontWeight.Black,
-                        fontStyle = FontStyle.Italic,
                         fontSize = 24.sp,
                         color = StubsColors.Paper,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.slant(),
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -572,9 +572,9 @@ fun KickOffCard(
             text = onGame(game, brand),
             fontFamily = StubsFonts.BarlowCondensed,
             fontWeight = FontWeight.Black,
-            fontStyle = FontStyle.Italic,
             fontSize = 22.sp,
             color = StubsColors.Paper,
+            modifier = Modifier.slant(),
         )
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

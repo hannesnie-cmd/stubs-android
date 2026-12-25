@@ -75,7 +75,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontStyle
+import com.hannes.stubs.phone.ui.theme.slant
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -224,9 +224,10 @@ private fun SettingsPageScaffold(
                 text = title.uppercase(),
                 fontFamily = StubsFonts.BarlowCondensed,
                 fontWeight = FontWeight.Black,
-                fontStyle = FontStyle.Italic,
-                fontSize = 42.sp,
+                fontSize = 50.sp,
+                lineHeight = 46.sp,
                 color = StubsColors.Paper,
+                modifier = Modifier.padding(start = 6.dp).slant(),
             )
 
             Spacer(Modifier.height(16.dp))
