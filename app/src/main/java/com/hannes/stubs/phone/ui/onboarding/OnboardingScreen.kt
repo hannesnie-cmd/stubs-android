@@ -130,7 +130,7 @@ fun OnboardingScreen(
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = StubsColors.Paper, modifier = Modifier.size(18.dp))
                     }
                 } else {
-                    Wordmark(fontSize = 20.sp, modifier = Modifier.padding(start = 10.dp))
+                    Wordmark(fontSize = PhoneTokens.WORDMARK.sp, showSlashes = true, modifier = Modifier.padding(start = 6.dp))
                 }
 
                 if (onDemoBypass != null && state.step == OnboardingStep.WELCOME) {
@@ -155,20 +155,40 @@ fun OnboardingScreen(
                     OnboardingStep.WELCOME -> {
                         Spacer(Modifier.height(92.dp))
                         StepHeader("WELCOME", "YOUR SPORTS,\nIN ONE PLACE", "Tell me which sports are yours. You get a calendar and an app with the games worth your time, and nothing else.")
-                        Spacer(Modifier.height(22.dp))
-                        listOf(
-                            "1. Pick your sports.",
-                            "2. Choose your clubs and how good big games must be.",
-                            "3. Your games start building while you set up how you watch.",
-                        ).forEach { line ->
-                            Text(
-                                text = line,
-                                fontFamily = StubsFonts.Barlow,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp,
-                                color = StubsColors.Paper,
-                                modifier = Modifier.padding(vertical = 5.dp),
-                            )
+                        Spacer(Modifier.height(24.dp))
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .smokedSurface(shape = RoundedCornerShape(22.dp), fill = Color(0x88141012), elevation = 10.dp)
+                                .padding(horizontal = 18.dp, vertical = 16.dp),
+                        ) {
+                            listOf(
+                                "01" to "Pick your sports.",
+                                "02" to "Choose your clubs and how good big games must be.",
+                                "03" to "Your games start building while you set up how you watch.",
+                            ).forEach { (num, line) ->
+                                Row(
+                                    verticalAlignment = Alignment.Top,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Text(
+                                        text = num,
+                                        fontFamily = StubsFonts.BarlowCondensed,
+                                        fontWeight = FontWeight.Black,
+                                        fontSize = 18.sp,
+                                        color = StubsColors.Red,
+                                    )
+                                    Text(
+                                        text = line,
+                                        fontFamily = StubsFonts.Barlow,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 15.sp,
+                                        lineHeight = 20.sp,
+                                        color = StubsColors.Paper,
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -648,14 +668,20 @@ private fun FriendLinkSignInSheet(
 
 @Composable
 internal fun StepHeader(eyebrow: String, title: String, lead: String) {
-    Text(
-        text = eyebrow,
-        fontFamily = StubsFonts.Barlow,
-        fontWeight = FontWeight.Bold,
-        fontSize = 12.sp,
-        letterSpacing = 1.4.sp,
-        color = StubsColors.Red,
-    )
+    androidx.compose.foundation.layout.Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        com.hannes.stubs.phone.ui.theme.Slashes(count = 3, height = 10.dp)
+        Text(
+            text = eyebrow,
+            fontFamily = StubsFonts.Barlow,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp,
+            letterSpacing = 1.4.sp,
+            color = StubsColors.Paper,
+        )
+    }
     Spacer(Modifier.height(8.dp))
     Text(
         text = title,

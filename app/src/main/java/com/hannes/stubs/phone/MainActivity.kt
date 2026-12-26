@@ -45,6 +45,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?, app: StubsApp) {
+        intent?.getStringExtra(com.hannes.stubs.phone.core.LiveCountdownManager.EXTRA_OPEN_GAME)?.let { gid ->
+            app.appViewModel.openGameById(gid)
+        }
         val data = intent?.data ?: return
         app.appViewModel.handleIncomingUri(data)
     }

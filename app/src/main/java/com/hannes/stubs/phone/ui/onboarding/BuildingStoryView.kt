@@ -100,7 +100,7 @@ fun BuildingStoryView(
         )
         Spacer(Modifier.height(10.dp))
 
-        // Progress bars
+        // Glowing Lightsaber progress bars
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.fillMaxWidth(),
@@ -127,8 +127,9 @@ fun BuildingStoryView(
                 Text(
                     text = beat.tag,
                     fontFamily = StubsFonts.BarlowCondensed,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Black,
+                    fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                    fontSize = 24.sp,
                     letterSpacing = 0.8.sp,
                     color = StubsColors.Paper,
                 )

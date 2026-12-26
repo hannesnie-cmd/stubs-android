@@ -5,6 +5,7 @@ data class PickerRow(
     val name: String,
     val quality: String?,
     val playing: Boolean,
+    val isPublic: Boolean = false,
 )
 
 data class PickerGroup(
@@ -15,23 +16,23 @@ data class PickerGroup(
     val playing: Boolean get() = rows.any { it.playing }
 }
 
-object WatchEngine {
-    const val FALLBACK_FIRST_FRAME_MS: Long = 8_000L
-    const val FALLBACK_STALL_MS: Long = 10_000L
+fun reportUrl(playlistUrl: String): String = playlistBase(playlistUrl) + "report"
+fun wrongUrl(playlistUrl: String): String = playlistBase(playlistUrl) + "wrong"
 
-    fun watchOptions(game: Game): List<Channel> {
+object WatchEngine {
+    const val FALLBACK_FIRST_FRAME_MS: Long = Reconnect.FIRST_FRAME_TIMEOUT_MS
+    const val FALLBACK_STALL_MS: Long = Reconnect.STALL_TIMEOUT_MS
+
+    fun watchOptions(game: Game, addonOptions: List<Channel> = emptyList()): List<Channel> {
         val iptv = game.playable()
         val freePlay = game.free.mapNotNull { it.asPlay() }
-        val plays = deduplicatedChannels((iptv + freePlay + game.publicPlayers).filter { it.url.isNotEmpty() })
+        val plays = deduplicatedChannels((iptv + addonOptions + freePlay + game.publicPlayers).filter { it.url.isNotEmpty() })
         val handoffs = game.free.mapNotNull { it.asHandoff() }
         return plays + handoffs
     }
 
     fun fallbackTarget(options: List<Channel>, currentIndex: Int): Int? {
-        val next = currentIndex + 1
-        if (next !in options.indices) return null
-        val cand = options[next]
-        return if (!cand.isPublic && cand.handoff == null) next else null
+        return Reconnect.aheadTarget(options, currentIndex)
     }
 
     fun nextIndex(current: Int, size: Int): Int {
@@ -53,7 +54,7 @@ object WatchEngine {
             if (code !in order) order.add(code)
             val q = opt.quality?.takeIf { brand.qualityLabel(it) != null }
             rowsByCode.getOrPut(code) { mutableListOf() }.add(
-                PickerRow(index = i, name = opt.name, quality = q, playing = i == playingIndex)
+                PickerRow(index = i, name = opt.name, quality = q, playing = i == playingIndex, isPublic = opt.isPublic)
             )
         }
 

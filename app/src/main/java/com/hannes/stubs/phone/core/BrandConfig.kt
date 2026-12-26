@@ -24,6 +24,8 @@ data class BrandConfig(
     val leaguesSheet: Map<String, String> = BrandDefaults.leaguesSheet,
     val phoneWords: Map<String, String> = BrandDefaults.phoneWords,
     val stubPage: Map<String, String> = BrandDefaults.stubPage,
+    val alwaysOn: Map<String, String> = BrandDefaults.alwaysOn,
+    val alwaysOnPhone: Map<String, String> = BrandDefaults.alwaysOnPhone,
     val f1ColourHex: Long = BrandDefaults.F1_COLOUR_HEX,
 ) {
     fun short(name: String): String = shortNames[name] ?: name
@@ -34,6 +36,8 @@ data class BrandConfig(
         BrandDefaults.teamColoursBySportAndId[sport]?.get(teamId)
 
     fun phoneWord(key: String): String = phoneWords[key] ?: key
+
+    fun alwaysWord(key: String): String = alwaysOnPhone[key] ?: alwaysOn[key] ?: key
 
     fun stubWord(key: String): String = stubPage[key] ?: key
 
@@ -103,6 +107,22 @@ data class BrandConfig(
             }
         }
 
+        val newAlways = alwaysOn.toMutableMap()
+        root.optJSONObject("always_on")?.let { ao ->
+            ao.keys().forEach { k ->
+                val v = ao.opt(k)
+                if (v is String && v.isNotBlank()) newAlways[k] = v
+            }
+        }
+
+        val newPhone = phoneWords.toMutableMap()
+        root.optJSONObject("phone")?.let { pw ->
+            pw.keys().forEach { k ->
+                val v = pw.opt(k)
+                if (v is String && v.isNotBlank()) newPhone[k] = v
+            }
+        }
+
         return copy(
             splashName = newName,
             splashTagline = newTagline,
@@ -113,6 +133,8 @@ data class BrandConfig(
             awayFirstSports = newAway,
             player = newPlayer,
             leaguesWords = newLeagues,
+            alwaysOn = newAlways,
+            phoneWords = newPhone,
         )
     }
 }

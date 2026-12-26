@@ -90,9 +90,19 @@ class StubsClient(
     }
 
     suspend fun loadHeroArt(playlistUrl: String): HeroArtIndex? {
-        val origin = workerOrigin(playlistUrl) ?: return null
-        val json = runCatching { getText("$origin/hero-art/index.json") }.getOrNull() ?: return null
-        val root = runCatching { JSONObject(json) }.getOrNull() ?: return null
+        val origins = listOfNotNull(workerOrigin(playlistUrl), BrandDefaults.DEFAULT_WORKER_ORIGIN).distinct()
+        var origin: String? = null
+        var json: String? = null
+        for (candidate in origins) {
+            val fetched = runCatching { getText("$candidate/hero-art/index.json") }.getOrNull()
+            if (!fetched.isNullOrBlank()) {
+                origin = candidate
+                json = fetched
+                break
+            }
+        }
+        val resolvedOrigin = origin ?: return null
+        val root = runCatching { JSONObject(json!!) }.getOrNull() ?: return null
         val arr = root.optJSONArray("files") ?: return null
         val versions = root.optJSONObject("v")
         val files = mutableMapOf<String, String>()
@@ -100,8 +110,55 @@ class StubsClient(
             val name = arr.optString(i).takeIf { it.isNotBlank() } ?: continue
             files[name] = versions?.optString(name).orEmpty()
         }
-        return if (files.isEmpty()) null else HeroArtIndex(origin = origin, files = files)
+        if (files.isEmpty()) return null
+        val heroesJson = if (files.containsKey("heroes.json")) {
+            runCatching { getText("$resolvedOrigin/hero-art/heroes.json?v=${files["heroes.json"]}") }.getOrNull()
+        } else null
+        return HeroArtIndex(
+            origin = resolvedOrigin,
+            files = files,
+            heroes = heroesJson?.let(::parseHeroEntries).orEmpty(),
+            clubBackgrounds = heroesJson?.let { parseHeroStringMap(it, "clubBackgrounds") }.orEmpty(),
+            sportBackgrounds = heroesJson?.let { parseHeroStringMap(it, "sportBackgrounds") }.orEmpty(),
+        )
     }
+
+    suspend fun loadLineUp(playlistUrl: String): LineUp? = runCatching {
+        parseLineUp(getText(alwaysUrl(playlistUrl)), base = playlistUrl)
+    }.getOrNull()
+
+    suspend fun postInterests(playlistUrl: String, set: Map<String, String>): LineUp? = runCatching {
+        val url = playlistBase(playlistUrl) + "interests"
+        val body = JSONObject().put("set", JSONObject(set))
+        val (code, text) = postJsonText(url, body)
+        if (code in 200..299 && text.isNotBlank()) parseLineUp(text, base = playlistUrl) else null
+    }.getOrNull()
+
+    suspend fun loadHighlights(playlistUrl: String): List<Highlight> = runCatching {
+        parseHighlightsJson(getText(highlightsUrl(playlistUrl)), playlistUrl)
+    }.getOrDefault(emptyList())
+
+    suspend fun loadAddonLinks(playlistUrl: String): List<AddonLink> {
+        val url = AddonService.addonsUrl(playlistUrl) ?: return emptyList()
+        return runCatching { AddonService.parseAddonLinks(getText(url)) }.getOrDefault(emptyList())
+    }
+
+    suspend fun loadNoSpoilers(playlistUrl: String): Boolean? = runCatching {
+        val o = JSONObject(getText(playlistBase(playlistUrl) + "spoilers.json"))
+        if (o.has("no_spoilers")) o.optBoolean("no_spoilers") else null
+    }.getOrNull()
+
+    suspend fun postNoSpoilers(playlistUrl: String, on: Boolean): Boolean = runCatching {
+        postJson(playlistBase(playlistUrl) + "spoilers", JSONObject().put("no_spoilers", on)) in 200..299
+    }.getOrDefault(false)
+
+    suspend fun postWrongChannelReport(playlistUrl: String, gameId: String, channelId: String): Boolean = runCatching {
+        postJson(reportUrl(playlistUrl), JSONObject().put("game", gameId).put("channel", channelId)) in 200..299
+    }.getOrDefault(false)
+
+    suspend fun postWrongGame(playlistUrl: String, gameId: String, streamIndex: Int): Boolean = runCatching {
+        postJson(wrongUrl(playlistUrl), JSONObject().put("game", gameId).put("stream", streamIndex)) in 200..299
+    }.getOrDefault(false)
 
     suspend fun loadLeagues(playlistUrl: String): LeaguesData {
         val json = getText(leaguesUrl(playlistUrl))

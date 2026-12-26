@@ -223,6 +223,8 @@ fun parseMyGamesList(json: String, playlistUrl: String): LoadedGames {
                 unconfirmed = cObj?.optBoolean("unconfirmed", false) == true && workerCh == null,
                 hero = o.optBoolean("hero", false),
                 free = parseFreeOptions(o.optJSONArray("free")),
+                publicSlug = o.str("public_slug"),
+                publicPlayers = PublicStreams.parsePlayers(o),
                 competitionShort = o.str("competition_short"),
                 competitionKey = o.str("competition_key"),
                 matchday = o.intOrNull("matchday"),
@@ -447,6 +449,14 @@ fun parseLeaguesJson(json: String, playlistUrl: String): LeaguesData {
     val base = playlistBase(playlistUrl)
     val rows = root.objs("rows").mapNotNull { r ->
         val slug = r.str("slug") ?: return@mapNotNull null
+        val pauseObj = r.optJSONObject("break")?.let { b ->
+            LgBreak(
+                kind = LgBreak.Kind.from(b.str("kind")),
+                last = BerlinTime.parseIsoDate(b.str("last")),
+                nextRound = b.str("next_round"),
+                first = b.objs("first").mapNotNull { parseLgGame(it, base) },
+            )
+        }
         LgRow(
             slug = slug,
             label = r.str("label") ?: slug,
@@ -455,6 +465,7 @@ fun parseLeaguesJson(json: String, playlistUrl: String): LeaguesData {
             worth = maxOf(0, r.intOrNull("worth") ?: 0),
             back = BerlinTime.parseIsoDate(r.str("back")),
             items = parseLgItems(r.optJSONArray("items"), base),
+            pause = pauseObj,
         )
     }
     return LeaguesData(
@@ -686,9 +697,56 @@ fun parseBriefingJson(json: String): Briefing {
             }
             return Squad(team, s.str("formation"), starters, bench)
         }
+        fun parseLast(l: JSONObject?): LastXi? {
+            if (l == null) return null
+            val sq = parseSq(l.optJSONObject("squad") ?: l) ?: return null
+            return LastXi(
+                opponent = l.str("opponent") ?: return null,
+                date = l.dateOrNull("date"),
+                competition = l.str("competition"),
+                squad = sq,
+            )
+        }
+        fun parseChanges(c: JSONObject?): XiChanges? {
+            if (c == null) return null
+            val ins = c.strings("in")
+            val outs = c.strings("out")
+            return if (ins.isEmpty() && outs.isEmpty()) null else XiChanges(ins, outs)
+        }
         val hs = parseSq(lo.optJSONObject("home"))
         val asq = parseSq(lo.optJSONObject("away"))
-        if (hs == null && asq == null) null else BriefLineups(hs, asq)
+        val hl = parseLast(lo.optJSONObject("homeLast"))
+        val al = parseLast(lo.optJSONObject("awayLast"))
+        val hc = parseChanges(lo.optJSONObject("homeChanges"))
+        val ac = parseChanges(lo.optJSONObject("awayChanges"))
+        if (hs == null && asq == null && hl == null && al == null) null
+        else BriefLineups(hs, asq, hl, al, hc, ac)
+    }
+
+    val videos = o.objs("videos").mapNotNull { v ->
+        val vid = v.str("videoId") ?: v.str("id") ?: return@mapNotNull null
+        if (!Regex("^[A-Za-z0-9_-]{6,20}$").matches(vid)) return@mapNotNull null
+        val quotes = v.objs("quotes").mapNotNull { q ->
+            val txt = q.str("text") ?: return@mapNotNull null
+            BriefQuote(txt, q.str("speaker"), q.intOrNull("t") ?: 0, q.str("lang") ?: "en")
+        }.take(3)
+        BriefVideo(
+            title = v.str("title") ?: return@mapNotNull null,
+            channel = v.str("channel"),
+            published = v.dateOrNull("published"),
+            videoId = vid,
+            quotes = quotes,
+        )
+    }
+
+    val otherGames = o.objs("otherGames").mapNotNull { og ->
+        OtherGame(
+            start = og.dateOrNull("start"),
+            state = og.str("state"),
+            home = og.str("home") ?: return@mapNotNull null,
+            away = og.str("away") ?: return@mapNotNull null,
+            score = og.str("score"),
+        )
     }
 
     val news = o.optJSONObject("news")?.let { n ->
@@ -751,6 +809,26 @@ fun parseBriefingJson(json: String): Briefing {
             weather = n.optJSONObject("weather")?.let { w ->
                 NflWeather(w.doubleOrNull("tempC"), w.doubleOrNull("gustKmh"), w.doubleOrNull("precip"), if (w.has("outdoor")) w.optBoolean("outdoor") else null)
             },
+            lastMeeting = n.optJSONObject("lastMeeting")?.let { lm ->
+                val lh = lm.optJSONObject("home") ?: return@let null
+                val la = lm.optJSONObject("away") ?: return@let null
+                NflLastMeeting(
+                    date = lm.str("date"),
+                    season = lm.intOrNull("season"),
+                    week = lm.intOrNull("week"),
+                    home = NflMeetingSide(lh.str("id"), lh.str("name") ?: "Home", lh.intOrNull("score")),
+                    away = NflMeetingSide(la.str("id"), la.str("name") ?: "Away", la.intOrNull("score")),
+                )
+            },
+            records = n.optJSONObject("records")?.let { recs ->
+                val map = mutableMapOf<String, NflRecord>()
+                recs.keys().forEach { tid ->
+                    recs.optJSONObject(tid)?.let { r ->
+                        map[tid] = NflRecord(r.str("total"), r.str("home"), r.str("road"), r.str("conf"))
+                    }
+                }
+                map.ifEmpty { null }
+            },
         )
     }
 
@@ -780,59 +858,84 @@ fun parseBriefingJson(json: String): Briefing {
         worth = o.strings("worth"),
         news = news,
         nfl = nfl,
+        videos = videos,
+        otherGames = otherGames,
+        frozenAt = o.dateOrNull("frozenAt"),
     )
 }
 
-// MARK: - Hero Art Index
+// MARK: - Highlights Parser
 
-data class HeroArtIndex(
-    val origin: String,
-    val files: Map<String, String>,
-) {
-    fun has(name: String): Boolean = files.containsKey(name)
+fun highlightsUrl(playlistUrl: String): String = playlistBase(playlistUrl) + "highlights.json"
 
-    fun url(name: String): String {
-        val v = files[name].orEmpty()
-        return if (origin.startsWith("file:///")) "$origin/$name" else "$origin/hero-art/$name?v=$v"
-    }
-
-    fun backdropFor(competitionKey: String?, sport: String? = null): String? {
-        val keys = competitionKey?.let(::competitionLogoKeys).orEmpty()
-        for (k in keys) {
-            if (has("$k-bg-portrait.webp")) return url("$k-bg-portrait.webp")
-            if (has("$k-bg.webp")) return url("$k-bg.webp")
+fun parseHighlightsJson(json: String, playlistUrl: String = ""): List<Highlight> {
+    val root = JSONObject(json)
+    val base = if (playlistUrl.isBlank()) "" else playlistBase(playlistUrl)
+    return root.objs("games").mapNotNull { o ->
+        val id = o.str("id") ?: return@mapNotNull null
+        val title = o.str("title") ?: return@mapNotNull null
+        val kickoff = o.dateOrNull("kickoff") ?: return@mapNotNull null
+        val video = o.optJSONObject("video")?.let { vo ->
+            val vid = vo.str("id")?.takeIf { Regex("^[A-Za-z0-9_-]{6,20}$").matches(it) } ?: return@let null
+            HlVideo(vid, vo.str("channel"))
         }
-        val sp = sport?.lowercase()
-        if (sp != null) {
-            if (has("$sp-bg-portrait.webp")) return url("$sp-bg-portrait.webp")
-            if (has("$sp-bg.webp")) return url("$sp-bg.webp")
+        val until = o.dateOrNull("until")
+        if (video == null && until == null) return@mapNotNull null
+        val popcorn = o.optJSONObject("popcorn")?.let { po ->
+            val score = po.intOrNull("score")?.takeIf { it in 0..10 } ?: return@let null
+            Popcorn(score, po.strings("tags").take(2), po.str("tail"))
         }
-        return files.keys.firstOrNull { it.endsWith("-bg.webp") }?.let(::url)
-    }
-
-    fun leagueLogo(slugOrKey: String?): String? {
-        if (slugOrKey.isNullOrBlank()) return null
-        for (k in competitionLogoKeys(slugOrKey)) {
-            if (has("$k-logo.png")) return url("$k-logo.png")
-            if (has("$k-logo.svg")) return url("$k-logo.svg")
-        }
-        return null
+        val homeObj = o.optJSONObject("home")
+        val awayObj = o.optJSONObject("away")
+        Highlight(
+            id = id,
+            title = title,
+            sport = o.str("sport"),
+            competition = o.str("competition"),
+            mine = o.optBoolean("mine", false),
+            kickoff = kickoff,
+            home = homeObj?.str("name")?.let { Team(homeObj.str("id"), it) },
+            away = awayObj?.str("name")?.let { Team(awayObj.str("id"), it) },
+            popcorn = popcorn,
+            video = video,
+            until = until,
+            background = o.optJSONObject("background")?.httpsUrl("url"),
+            crest = resolveCrestUrl(o.str("crest"), base),
+            homeAbbr = o.str("home_abbr"),
+            awayAbbr = o.str("away_abbr"),
+            homeCrest = resolveCrestUrl(o.str("home_crest"), base),
+            awayCrest = resolveCrestUrl(o.str("away_crest"), base),
+        )
     }
 }
+
+fun orderHighlights(list: List<Highlight>, watched: Set<String>): List<Highlight> =
+    list.filter { it.id !in watched }
+        .sortedWith(compareByDescending<Highlight> { it.mine }.thenByDescending { it.popcorn?.score ?: -1 }.thenByDescending { it.kickoff })
 
 fun competitionLogoKeys(slug: String): List<String> = when (slug.lowercase().trim()) {
     "ger.1", "bundesliga", "bl1" -> listOf("bundesliga", "bl1")
     "ger.2", "2-bundesliga", "bl2" -> listOf("2-bundesliga", "bundesliga")
     "ger.dfb_pokal", "dfb-pokal", "dfb" -> listOf("dfb-pokal", "dfb")
+    "ger.super_cup", "dfl-supercup" -> listOf("dfl-supercup", "bundesliga")
     "eng.1", "premier-league", "epl" -> listOf("premier-league", "epl")
+    "eng.fa", "fa-cup" -> listOf("fa-cup")
     "eng.league_cup", "carabao-cup", "efl" -> listOf("carabao-cup", "efl")
     "ned.1", "eredivisie", "ere" -> listOf("eredivisie", "ere")
+    "ned.cup", "knvb-beker" -> listOf("knvb-beker")
     "esp.1", "laliga" -> listOf("laliga")
+    "esp.copa_del_rey", "copa-del-rey" -> listOf("copa-del-rey")
     "ita.1", "serie-a", "sa" -> listOf("serie-a", "sa")
+    "fra.1", "ligue-1", "l1" -> listOf("ligue-1", "l1")
     "uefa.champions", "champions-league", "ucl" -> listOf("champions-league", "ucl")
+    "uefa.europa", "europa-league", "uel" -> listOf("europa-league", "uel")
+    "uefa.europa.conf", "conference-league", "uecl" -> listOf("conference-league", "uecl")
     "uefa.nations", "nations-league", "unl" -> listOf("nations-league", "unl")
-    "uefa.euro", "euro" -> listOf("euro")
+    "uefa.euro", "uefa.euroq", "euro" -> listOf("euro")
+    "fifa.world", "fifa.worldq.uefa", "world-cup" -> listOf("world-cup")
     "nfl" -> listOf("nfl")
+    "mlb" -> listOf("mlb")
     "f1" -> listOf("f1")
+    "ufc" -> listOf("ufc")
     else -> listOf(slug.lowercase().trim())
 }

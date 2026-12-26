@@ -46,6 +46,8 @@ data class Channel(
     val lang: String? = null,
     val quality: String? = null,
     val isPublic: Boolean = false,
+    val alive: Boolean? = null,
+    val source: String? = null,
 ) {
     val pickerLang: String? get() = if (isPublic) null else lang
 }
@@ -353,6 +355,24 @@ sealed interface LgItem {
     }
 }
 
+data class LgBreak(
+    val kind: Kind = Kind.OTHER,
+    val last: LocalDate? = null,
+    val nextRound: String? = null,
+    val first: List<LgGame> = emptyList(),
+) {
+    enum class Kind(val raw: String) {
+        WINTER("winter"),
+        ROUNDS("rounds"),
+        OTHER("break"),
+        ;
+
+        companion object {
+            fun from(raw: String?): Kind = entries.firstOrNull { it.raw == raw } ?: OTHER
+        }
+    }
+}
+
 data class LgRow(
     val slug: String,
     val label: String,
@@ -361,7 +381,115 @@ data class LgRow(
     val worth: Int,
     val back: LocalDate?,
     val items: List<LgItem>,
+    val pause: LgBreak? = null,
+) {
+    val onBreak: Boolean get() = items.isEmpty()
+
+    val games: List<LgGame>
+        get() {
+            val seen = mutableSetOf<String>()
+            return items.flatMap { item ->
+                when (item) {
+                    is LgItem.SingleGame -> listOf(item.game)
+                    is LgItem.Slot -> item.slot.games
+                }
+            }.filter { seen.add(it.id) }.sortedBy { it.kickoff }
+        }
+}
+
+fun breakProgress(last: LocalDate?, back: LocalDate, today: LocalDate): Pair<Int, Double?> {
+    val left = maxOf(0, java.time.temporal.ChronoUnit.DAYS.between(today, back).toInt())
+    if (last == null) return left to null
+    val total = java.time.temporal.ChronoUnit.DAYS.between(last, back).toInt()
+    if (total <= 0) return left to null
+    return left to (1.0 - left.toDouble() / total.toDouble()).coerceIn(0.0, 1.0)
+}
+
+fun leaguesComingBack(rows: List<LgRow>): List<Pair<LgRow, LocalDate>> =
+    rows.withIndex()
+        .mapNotNull { (i, r) ->
+            val b = r.back
+            if (r.onBreak && b != null) Triple(i, r, b) else null
+        }
+        .sortedWith(compareBy({ it.third }, { it.first }))
+        .map { it.second to it.third }
+
+fun gamesWhileYouWait(rows: List<LgRow>, now: Instant, limit: Int = 6): List<LgGame> {
+    fun rank(g: LgGame): Int = when {
+        g.pin == "mine" || g.starred -> 0
+        g.tier == "make_time" -> 1
+        g.tier == "worth_it" -> 2
+        else -> 3
+    }
+    return rows.flatMap { it.games }
+        .filter { it.end.isAfter(now) }
+        .sortedWith(compareBy({ rank(it) }, { it.kickoff }))
+        .take(limit)
+        .sortedBy { it.kickoff }
+}
+
+data class Popcorn(
+    val score: Int,
+    val tags: List<String> = emptyList(),
+    val tail: String? = null,
 )
+
+data class HlVideo(
+    val id: String,
+    val channel: String? = null,
+)
+
+data class Highlight(
+    val id: String,
+    val title: String,
+    val sport: String? = null,
+    val competition: String? = null,
+    val mine: Boolean = false,
+    val kickoff: Instant,
+    val home: Team? = null,
+    val away: Team? = null,
+    val popcorn: Popcorn? = null,
+    val video: HlVideo? = null,
+    val until: Instant? = null,
+    val background: String? = null,
+    val crest: String? = null,
+    val homeAbbr: String? = null,
+    val awayAbbr: String? = null,
+    val homeCrest: String? = null,
+    val awayCrest: String? = null,
+) {
+    val ready: Boolean get() = video != null
+}
+
+fun LgGame.toGame(brand: BrandConfig): Game {
+    val title = "${brand.short(first.name)} $sep ${brand.short(second.name)}"
+    return Game(
+        tvgId = id,
+        title = title,
+        channel = Channel(name = channelName.orEmpty(), url = play),
+        mine = pin == "mine",
+        kickoff = kickoff,
+        end = end,
+        sport = sport,
+        competition = league,
+        competitionKey = competitionLogoKeys(league).firstOrNull(),
+        tier = tier,
+        aim = why,
+        home = Team(id = home.code, name = home.name),
+        away = Team(id = away.code, name = away.name),
+        homeAbbr = home.code,
+        awayAbbr = away.code,
+        homeCrest = home.crest,
+        awayCrest = away.crest,
+        copies = if (play.isNotEmpty()) listOf(Channel(name = channelName.orEmpty(), url = play)) else emptyList(),
+        briefing = full || id.startsWith("espn-"),
+        starred = starred,
+        unconfirmed = unconfirmed,
+        round = round,
+        publicSlug = publicSlug,
+        publicPlayers = publicPlayers,
+    )
+}
 
 data class LeaguesData(
     val builtAt: Instant?,
@@ -498,9 +626,69 @@ data class Squad(
     val bench: List<SquadPlayer>,
 )
 
+data class LastXi(
+    val opponent: String,
+    val date: Instant? = null,
+    val competition: String? = null,
+    val squad: Squad,
+)
+
+data class XiChanges(
+    val ins: List<String> = emptyList(),
+    val outs: List<String> = emptyList(),
+)
+
 data class BriefLineups(
     val home: Squad?,
     val away: Squad?,
+    val homeLast: LastXi? = null,
+    val awayLast: LastXi? = null,
+    val homeChanges: XiChanges? = null,
+    val awayChanges: XiChanges? = null,
+)
+
+data class BriefQuote(
+    val text: String,
+    val speaker: String? = null,
+    val t: Int = 0,
+    val lang: String = "en",
+)
+
+data class BriefVideo(
+    val title: String,
+    val channel: String? = null,
+    val published: Instant? = null,
+    val videoId: String,
+    val quotes: List<BriefQuote> = emptyList(),
+)
+
+data class OtherGame(
+    val start: Instant? = null,
+    val state: String? = null,
+    val home: String,
+    val away: String,
+    val score: String? = null,
+)
+
+data class NflMeetingSide(
+    val id: String? = null,
+    val name: String,
+    val score: Int? = null,
+)
+
+data class NflLastMeeting(
+    val date: String? = null,
+    val season: Int? = null,
+    val week: Int? = null,
+    val home: NflMeetingSide,
+    val away: NflMeetingSide,
+)
+
+data class NflRecord(
+    val total: String? = null,
+    val home: String? = null,
+    val road: String? = null,
+    val conf: String? = null,
 )
 
 data class BriefStake(
@@ -567,6 +755,8 @@ data class NflBlock(
     val units: Map<String, Map<String, Double>>? = null,
     val extra: Map<String, Map<String, Double>>? = null,
     val weather: NflWeather? = null,
+    val lastMeeting: NflLastMeeting? = null,
+    val records: Map<String, NflRecord>? = null,
 )
 
 data class Briefing(
@@ -595,9 +785,12 @@ data class Briefing(
     val worth: List<String>,
     val news: BriefNews?,
     val nfl: NflBlock?,
+    val videos: List<BriefVideo> = emptyList(),
+    val otherGames: List<OtherGame> = emptyList(),
+    val frozenAt: Instant? = null,
 ) {
-    val lineupsIn: Boolean get() = lineups?.home != nilOrNull() || lineups?.away != nilOrNull()
-    private fun Any?.nilOrNull(): Any? = null
+    val lineupsIn: Boolean get() = lineups?.home != null || lineups?.away != null
+    val myTeam: BriefTeam get() = if (mine == away.id) away else home
 }
 
 enum class BriefingAct(val title: String) {

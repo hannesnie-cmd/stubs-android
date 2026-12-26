@@ -4,14 +4,16 @@ import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,42 +21,30 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -62,28 +52,29 @@ import androidx.compose.ui.unit.sp
 import com.hannes.stubs.phone.core.PhoneTokens
 import com.hannes.stubs.phone.debug.DemoHooks
 import com.hannes.stubs.phone.state.AppTab
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import com.hannes.stubs.phone.state.DeviceSheet
-import com.hannes.stubs.phone.ui.devices.DeviceSheets
-import androidx.compose.material.icons.rounded.Groups
-import androidx.compose.material.icons.rounded.QrCode
-import androidx.compose.material.icons.rounded.Tv
 import com.hannes.stubs.phone.state.StubsAppViewModel
 import com.hannes.stubs.phone.ui.briefing.BriefingScreen
+import com.hannes.stubs.phone.ui.devices.DeviceSheets
 import com.hannes.stubs.phone.ui.home.HomeScreen
 import com.hannes.stubs.phone.ui.leagues.LeaguesScreen
 import com.hannes.stubs.phone.ui.onboarding.OnboardingScreen
+import com.hannes.stubs.phone.ui.player.AlwaysOnPlayerActivity
 import com.hannes.stubs.phone.ui.player.PlayerActivity
 import com.hannes.stubs.phone.ui.schedule.ScheduleScreen
-import com.hannes.stubs.phone.ui.theme.Lightsaber
+import com.hannes.stubs.phone.ui.settings.SettingsHostScreen
+import com.hannes.stubs.phone.ui.theme.GameMenuSheet
+import com.hannes.stubs.phone.ui.theme.SlidingLightsaber
 import com.hannes.stubs.phone.ui.theme.StubsColors
 import com.hannes.stubs.phone.ui.theme.StubsFonts
 import com.hannes.stubs.phone.ui.theme.smokedSurface
+import com.hannes.stubs.phone.ui.theme.stubsPressScale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RootScreen(viewModel: StubsAppViewModel) {
+fun RootScreen(
+    viewModel: StubsAppViewModel,
+    initialHeroPage: Int = 0,
+    initialCutoutVariant: Int = 0,
+) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
 
@@ -94,8 +85,16 @@ fun RootScreen(viewModel: StubsAppViewModel) {
         viewModel.clearActivePlayer()
     }
 
-    BackHandler(enabled = state.activeBriefingGame != null || state.activeTab != AppTab.HOME) {
+    LaunchedEffect(state.activeAlwaysOnCard) {
+        val card = state.activeAlwaysOnCard ?: return@LaunchedEffect
+        AlwaysOnPlayerActivity.pendingCard = card
+        context.startActivity(Intent(context, AlwaysOnPlayerActivity::class.java))
+        viewModel.clearActiveAlwaysOn()
+    }
+
+    BackHandler(enabled = state.showSettingsSheet || state.activeBriefingGame != null || state.activeTab != AppTab.HOME) {
         when {
+            state.showSettingsSheet -> viewModel.closeSettings()
             state.activeBriefingGame != null -> viewModel.closeBriefing()
             state.activeTab != AppTab.HOME -> viewModel.selectTab(AppTab.HOME)
         }
@@ -127,13 +126,33 @@ fun RootScreen(viewModel: StubsAppViewModel) {
                     modifier = Modifier.fillMaxSize(),
                 ) { tab ->
                     when (tab) {
-                        AppTab.HOME -> HomeScreen(state = state, viewModel = viewModel)
+                        AppTab.HOME -> HomeScreen(
+                            state = state,
+                            viewModel = viewModel,
+                            initialHeroPage = initialHeroPage,
+                            initialCutoutVariant = initialCutoutVariant,
+                        )
                         AppTab.SCHEDULE -> ScheduleScreen(state = state, viewModel = viewModel)
                         AppTab.LEAGUES -> LeaguesScreen(state = state, viewModel = viewModel)
                     }
                 }
 
-                // Floating Smoked Obsidian Bottom Dock
+                // Bottom fade so scrolled cards glide gracefully under the floating dock (matches iOS RootView)
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height((PhoneTokens.DOCK_HEIGHT + PhoneTokens.DOCK_BOTTOM + 60).dp)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to StubsColors.Bg.copy(alpha = 0f),
+                                0.62f to StubsColors.Bg.copy(alpha = 0.92f),
+                                1f to StubsColors.Bg,
+                            )
+                        )
+                )
+
+                // Floating Smoked Obsidian Bottom Dock with sliding red Lightsaber
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -160,6 +179,17 @@ fun RootScreen(viewModel: StubsAppViewModel) {
         ) {
             val game = state.activeBriefingGame
             if (game != null) {
+                val tableSlug = game.competitionKey?.let { key ->
+                    when (key) {
+                        "bl1" -> "ger.1"
+                        "epl" -> "eng.1"
+                        "ere" -> "ned.1"
+                        "laliga" -> "esp.1"
+                        "sa" -> "ita.1"
+                        "nfl" -> "nfl"
+                        else -> key
+                    }
+                }
                 BriefingScreen(
                     game = game,
                     briefing = state.briefingsByGameId[game.tvgId],
@@ -167,11 +197,46 @@ fun RootScreen(viewModel: StubsAppViewModel) {
                     brand = state.brand,
                     heroArt = state.heroArt,
                     isReminded = game.tvgId in state.remindedIds,
+                    fullTable = tableSlug?.let { state.tablesBySlug[it] },
+                    onRequestFullTable = { tableSlug?.let(viewModel::ensureTableLoaded) },
+                    onToggleKeep = { viewModel.toggleKeepGame(game.tvgId) },
+                    onLongPressKeep = { viewModel.openGameMenu(game) },
                     onBack = viewModel::closeBriefing,
                     onWatch = { viewModel.launchPlayer(game) },
                     onToggleReminder = { viewModel.toggleReminder(game) },
                 )
             }
+        }
+
+        // Fullscreen Multi-Page Smoked Obsidian Settings Suite
+        AnimatedVisibility(
+            visible = state.showSettingsSheet,
+            enter = slideInVertically(initialOffsetY = { it / 2 }) + fadeIn(),
+            exit = slideOutVertically(targetOffsetY = { it / 2 }) + fadeOut(),
+        ) {
+            SettingsHostScreen(
+                state = state,
+                viewModel = viewModel,
+                onClose = viewModel::closeSettings,
+            )
+        }
+
+        // Long-press GameMenu sheet
+        state.gameMenuTarget?.let { target ->
+            GameMenuSheet(
+                game = target,
+                brand = state.brand,
+                isReminded = target.tvgId in state.remindedIds,
+                isLineupPinged = target.tvgId in state.reminderChoices.lineupGames,
+                isLiveCountdownActive = state.liveCountdownGameId == target.tvgId,
+                onDismiss = viewModel::closeGameMenu,
+                onToggleKeep = { viewModel.toggleKeepGame(target.tvgId) },
+                onToggleReminder = { viewModel.toggleReminder(target) },
+                onToggleLineupPing = { viewModel.toggleLineupPing(target) },
+                onToggleLiveCountdown = { viewModel.toggleLiveCountdown(target) },
+                onOpenBriefing = { viewModel.openBriefing(target) },
+                onWatch = { viewModel.launchPlayer(target) },
+            )
         }
 
         // Toast notification pill above the dock
@@ -201,32 +266,6 @@ fun RootScreen(viewModel: StubsAppViewModel) {
             }
         }
 
-        // Native Material3 #111111 Settings ModalBottomSheet
-        if (state.showSettingsSheet) {
-            SettingsBottomSheet(
-                playlistUrl = state.playlistUrl,
-                isFriendSession = state.isFriendSession,
-                isDemoMode = state.isDemoMode,
-                isSigningIn = state.isSigningIn,
-                signInError = state.signInError,
-                hideSpoilers = state.hideSpoilers,
-                onDismiss = viewModel::closeSettings,
-                onConnect = { link -> viewModel.signInWithLink(link) },
-                onRefresh = {
-                    viewModel.closeSettings()
-                    viewModel.refreshAll()
-                },
-                onToggleSpoilers = viewModel::toggleSpoilers,
-                onRelaunchOnboarding = viewModel::openOnboarding,
-                settingsLink = state.settingsLink,
-                updateUrl = state.updateUrl,
-                updateName = state.updateName,
-                onLoadDemo = if (DemoHooks.isAvailable) ({ viewModel.loadDemoMode() }) else null,
-                onSignOut = viewModel::signOut,
-                onDevice = if (state.isFriendSession && !state.isDemoMode) viewModel::openDeviceSheet else null,
-            )
-        }
-
         DeviceSheets(state = state, viewModel = viewModel)
 
         // Launch Splash overlay
@@ -239,54 +278,98 @@ fun RootScreen(viewModel: StubsAppViewModel) {
 }
 
 @Composable
-private fun SettingsRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String, onClick: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
-    ) {
-        Icon(icon, contentDescription = null, tint = StubsColors.Paper)
-        Spacer(Modifier.width(12.dp))
-        Column {
-            Text(title, fontFamily = StubsFonts.Barlow, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = StubsColors.Paper)
-            Text(sub, fontFamily = StubsFonts.Barlow, fontSize = 12.sp, color = StubsColors.Muted)
-        }
-    }
-}
-
-@Composable
 private fun FloatingSmokedDock(
     activeTab: AppTab,
     brand: com.hannes.stubs.phone.core.BrandConfig,
     onSelect: (AppTab) -> Unit,
 ) {
     val items = listOf(
-        Triple(AppTab.HOME, brand.phoneWord("home"), Icons.Rounded.Home),
-        Triple(AppTab.SCHEDULE, brand.phoneWord("schedule"), Icons.Rounded.CalendarMonth),
-        Triple(AppTab.LEAGUES, brand.phoneWord("leagues"), Icons.Rounded.EmojiEvents),
+        Triple(AppTab.HOME, brand.phoneWord("home"), Icons.Rounded.Home to Icons.Outlined.Home),
+        Triple(AppTab.SCHEDULE, brand.phoneWord("schedule"), Icons.Rounded.CalendarMonth to Icons.Rounded.CalendarMonth),
+        Triple(AppTab.LEAGUES, brand.phoneWord("leagues"), Icons.Rounded.EmojiEvents to Icons.Outlined.EmojiEvents),
     )
 
-    Row(
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .height(PhoneTokens.DOCK_HEIGHT.dp)
-            .smokedSurface(shape = CircleShape, elevation = 16.dp)
-            .padding(horizontal = 8.dp),
+            .height(PhoneTokens.DOCK_HEIGHT.dp),
     ) {
-        items.forEach { (tab, label, icon) ->
-            DockItem(
-                label = label,
-                icon = icon,
-                selected = tab == activeTab,
-                onClick = { onSelect(tab) },
-                modifier = Modifier.weight(1f),
+        val innerW = maxWidth - 16.dp
+        val slotW = innerW / items.size
+        val beamW = PhoneTokens.DOCK_BEAM_WIDTH.dp
+        val activeIndex = items.indexOfFirst { it.first == activeTab }.coerceAtLeast(0)
+        val centerX = 8.dp + slotW * (activeIndex + 0.5f)
+        val beamX = centerX - beamW / 2
+
+        // Rich volumetric red under-glass mist bent by the smoked glass capsule
+        Box(
+            modifier = Modifier
+                .width(beamW * 2.8f)
+                .height(48.dp)
+                .offset(x = centerX - beamW * 1.4f)
+                .align(Alignment.BottomStart)
+                .background(
+                    Brush.radialGradient(
+                        0.0f to StubsColors.Red.copy(alpha = 0.46f),
+                        0.45f to StubsColors.Red.copy(alpha = 0.18f),
+                        1.0f to Color.Transparent,
+                    )
+                )
+        )
+
+        // Smoked Obsidian floating glass capsule (1:1 iOS DarkGlass)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .smokedSurface(
+                    shape = CircleShape,
+                    fill = Color(0xBD0B0B0D),
+                    elevation = 20.dp,
+                )
+                .padding(horizontal = 8.dp),
+        ) {
+            // Inner rising red reflection clipped cleanly inside the glass lens
+            Box(
+                modifier = Modifier
+                    .width(beamW * 2.4f)
+                    .height(42.dp)
+                    .offset(x = centerX - 8.dp - beamW * 1.2f)
+                    .align(Alignment.BottomStart)
+                    .background(
+                        Brush.radialGradient(
+                            0.0f to StubsColors.Red.copy(alpha = 0.30f),
+                            0.55f to StubsColors.Red.copy(alpha = 0.08f),
+                            1.0f to Color.Transparent,
+                        )
+                    )
             )
+            Row(
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                items.forEach { (tab, label, icons) ->
+                    val on = tab == activeTab
+                    DockItem(
+                        label = label,
+                        icon = if (on) icons.first else icons.second,
+                        selected = on,
+                        onClick = { onSelect(tab) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
         }
+
+        // Gliding luminous red lightsaber beam on the bottom rim
+        SlidingLightsaber(
+            offsetX = beamX,
+            width = beamW,
+            height = PhoneTokens.DOCK_BEAM_HEIGHT.dp,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(bottom = 4.dp),
+        )
     }
 }
 
@@ -298,311 +381,33 @@ private fun DockItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val tint by animateColorAsState(
+        targetValue = if (selected) StubsColors.Paper else StubsColors.NavInactive,
+        label = "dock_tint",
+    )
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = modifier
             .height(PhoneTokens.DOCK_HEIGHT.dp)
             .clip(CircleShape)
-            .clickable(onClick = onClick),
+            .stubsPressScale(pressedScale = 0.92f, onClick = onClick)
+            .padding(bottom = 4.dp),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = label,
-            tint = if (selected) StubsColors.Paper else StubsColors.NavInactive,
+            tint = tint,
             modifier = Modifier.size(PhoneTokens.DOCK_ICON.dp),
         )
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(3.dp))
         Text(
             text = label,
             fontFamily = StubsFonts.Barlow,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
             fontSize = PhoneTokens.DOCK_LABEL.sp,
-            color = if (selected) StubsColors.Paper else StubsColors.NavInactive,
+            color = tint,
             maxLines = 1,
         )
-        Spacer(Modifier.height(4.dp))
-        if (selected) {
-            Lightsaber(
-                width = 44.dp,
-                height = PhoneTokens.DOCK_BEAM_HEIGHT.dp,
-            )
-        } else {
-            Spacer(Modifier.height(PhoneTokens.DOCK_BEAM_HEIGHT.dp))
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SettingsBottomSheet(
-    playlistUrl: String,
-    isFriendSession: Boolean,
-    isDemoMode: Boolean,
-    isSigningIn: Boolean,
-    signInError: String?,
-    hideSpoilers: Boolean,
-    onDismiss: () -> Unit,
-    onConnect: (String) -> Unit,
-    onRefresh: () -> Unit,
-    onToggleSpoilers: (Boolean) -> Unit,
-    onRelaunchOnboarding: () -> Unit,
-    settingsLink: String? = null,
-    updateUrl: String? = null,
-    updateName: String? = null,
-    onLoadDemo: (() -> Unit)?,
-    onSignOut: () -> Unit,
-    onDevice: ((DeviceSheet) -> Unit)? = null,
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val clipboard = LocalClipboardManager.current
-    var urlInput by remember(playlistUrl) { mutableStateOf(playlistUrl) }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = StubsColors.Panel,
-        contentColor = StubsColors.Paper,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(top = 12.dp, bottom = 8.dp)
-                    .width(40.dp)
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(StubsColors.Hairline),
-            )
-        },
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-        ) {
-            Text(
-                text = "SETTINGS",
-                fontFamily = StubsFonts.BarlowCondensed,
-                fontWeight = FontWeight.Bold,
-                fontSize = PhoneTokens.SHEET_TITLE.sp,
-                letterSpacing = 1.sp,
-                color = StubsColors.Paper,
-            )
-            val statusLabel = when {
-                isDemoMode -> "Running with bundled Demo Data"
-                isFriendSession -> "Signed in with your Stubs app link"
-                playlistUrl.isNotBlank() -> "Connected to personal playlist"
-                else -> null
-            }
-            statusLabel?.let { lbl ->
-                Text(
-                    text = lbl,
-                    fontFamily = StubsFonts.Barlow,
-                    fontSize = 13.sp,
-                    color = if (isDemoMode) StubsColors.Red else StubsColors.GreenWin,
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-
-            // Friend app link or playlist URL input
-            OutlinedTextField(
-                value = urlInput,
-                onValueChange = { urlInput = it },
-                label = { Text("Stubs link or 8-character code", fontFamily = StubsFonts.Barlow) },
-                placeholder = { Text("https://…/app/#t=… or mygames.m3u", fontFamily = StubsFonts.Barlow) },
-                singleLine = true,
-                enabled = !isSigningIn,
-                trailingIcon = {
-                    Icon(
-                        imageVector = Icons.Rounded.ContentPaste,
-                        contentDescription = "Paste link",
-                        tint = StubsColors.Paper,
-                        modifier = Modifier
-                            .size(20.dp)
-                            .clickable(enabled = !isSigningIn) {
-                                clipboard.getText()?.text?.trim()?.let { pasted ->
-                                    if (pasted.isNotEmpty()) urlInput = pasted
-                                }
-                            },
-                    )
-                },
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = StubsColors.Paper,
-                    unfocusedBorderColor = StubsColors.Hairline,
-                    focusedTextColor = StubsColors.Paper,
-                    unfocusedTextColor = StubsColors.Paper,
-                    focusedLabelColor = StubsColors.Paper,
-                    unfocusedLabelColor = StubsColors.Muted,
-                    cursorColor = StubsColors.Red,
-                ),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            if (!signInError.isNullOrBlank()) {
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = signInError,
-                    fontFamily = StubsFonts.Barlow,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp,
-                    color = StubsColors.Red,
-                )
-            }
-
-            Spacer(Modifier.height(10.dp))
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(46.dp)
-                    .clip(CircleShape)
-                    .background(if (urlInput.isNotBlank() && !isSigningIn) StubsColors.Red else Color(0xFF2B2B2B))
-                    .clickable(enabled = urlInput.isNotBlank() && !isSigningIn) { onConnect(urlInput) },
-            ) {
-                if (isSigningIn) {
-                    CircularProgressIndicator(
-                        color = StubsColors.Paper,
-                        strokeWidth = 2.5.dp,
-                        modifier = Modifier.size(20.dp),
-                    )
-                } else {
-                    Text(
-                        text = "Sign in with link",
-                        fontFamily = StubsFonts.Barlow,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = StubsColors.Paper,
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(18.dp))
-            HorizontalDivider(color = StubsColors.Divider)
-            Spacer(Modifier.height(12.dp))
-
-            // Spoiler toggle
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-            ) {
-                Icon(Icons.Rounded.VisibilityOff, contentDescription = null, tint = StubsColors.Muted)
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Hide scores & results", fontFamily = StubsFonts.Barlow, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = StubsColors.Paper)
-                    Text("No spoilers while catching up", fontFamily = StubsFonts.Barlow, fontSize = 12.sp, color = StubsColors.Muted)
-                }
-                Switch(
-                    checked = hideSpoilers,
-                    onCheckedChange = onToggleSpoilers,
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = StubsColors.Paper,
-                        checkedTrackColor = StubsColors.Red,
-                    ),
-                )
-            }
-
-            // Refresh row
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = onRefresh)
-                    .padding(vertical = 12.dp),
-            ) {
-                Icon(Icons.Rounded.Refresh, contentDescription = null, tint = StubsColors.Paper)
-                Spacer(Modifier.width(12.dp))
-                Text("Refresh schedule & tables", fontFamily = StubsFonts.Barlow, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = StubsColors.Paper)
-            }
-
-            if (updateUrl != null) {
-                val ctx = LocalContext.current
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF221214))
-                        .clickable { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(updateUrl))) } }
-                        .padding(14.dp),
-                ) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = null, tint = StubsColors.Red)
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text("Update available", fontFamily = StubsFonts.Barlow, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = StubsColors.Paper)
-                        Text("Version ${updateName.orEmpty()}. Tap to download, then open the file to install.", fontFamily = StubsFonts.Barlow, fontSize = 12.sp, color = StubsColors.Muted)
-                    }
-                }
-            }
-
-            if (onDevice != null) {
-                SettingsRow(Icons.Rounded.Groups, "Change teams", "Your sports and teams, the same as when you joined") { onDevice(DeviceSheet.TEAMS) }
-                SettingsRow(Icons.Rounded.Tv, "Connect a TV", "Type the six-character code your TV shows") { onDevice(DeviceSheet.CONNECT_TV) }
-                SettingsRow(Icons.Rounded.QrCode, "Sign in another device", "A one-time code, for 10 minutes") { onDevice(DeviceSheet.PASS) }
-            }
-
-            if (settingsLink != null) {
-                val ctx = LocalContext.current
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable {
-                            runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(settingsLink))) }
-                        }
-                        .padding(vertical = 12.dp),
-                ) {
-                    Icon(Icons.Rounded.ContentPaste, contentDescription = null, tint = StubsColors.Paper)
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text("Add a watch source", fontFamily = StubsFonts.Barlow, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = StubsColors.Paper)
-                        Text("Opens your private Stubs settings page", fontFamily = StubsFonts.Barlow, fontSize = 12.sp, color = StubsColors.Muted)
-                    }
-                }
-            }
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp),
-            ) {
-                // A signed-in friend has an account already; the wizard would make a second one.
-                if (!isFriendSession) Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(44.dp)
-                        .smokedSurface(shape = CircleShape, elevation = 4.dp)
-                        .clickable(onClick = onRelaunchOnboarding),
-                ) {
-                    Text("Setup wizard", fontFamily = StubsFonts.Barlow, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = StubsColors.Paper)
-                }
-                if (onLoadDemo != null && !isDemoMode) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                            .smokedSurface(shape = CircleShape, elevation = 4.dp)
-                            .clickable(onClick = onLoadDemo),
-                    ) {
-                        Text("Load Demo", fontFamily = StubsFonts.Barlow, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = StubsColors.Paper)
-                    }
-                } else {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF221214))
-                            .clickable(onClick = onSignOut),
-                    ) {
-                        Text("Sign out", fontFamily = StubsFonts.Barlow, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = StubsColors.Red)
-                    }
-                }
-            }
-        }
     }
 }

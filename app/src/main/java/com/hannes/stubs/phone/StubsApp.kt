@@ -4,6 +4,8 @@ import android.app.Application
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.decode.SvgDecoder
+import coil.disk.DiskCache
+import coil.memory.MemoryCache
 import com.hannes.stubs.phone.core.ReminderScheduler
 import com.hannes.stubs.phone.core.StubsClient
 import com.hannes.stubs.phone.core.StubsStore
@@ -28,6 +30,15 @@ class StubsApp : Application(), ImageLoaderFactory {
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
             .writeTimeout(15, TimeUnit.SECONDS)
+            .addInterceptor { chain ->
+                val req = chain.request()
+                val next = if (req.header("User-Agent") == null) {
+                    req.newBuilder().header("User-Agent", StubsClient.USER_AGENT).build()
+                } else {
+                    req
+                }
+                chain.proceed(next)
+            }
             .build()
         store = StubsStore(this)
         client = StubsClient(httpClient)
@@ -42,6 +53,17 @@ class StubsApp : Application(), ImageLoaderFactory {
     override fun newImageLoader(): ImageLoader =
         ImageLoader.Builder(this)
             .okHttpClient(httpClient)
+            .memoryCache {
+                MemoryCache.Builder(this)
+                    .maxSizePercent(0.25)
+                    .build()
+            }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(cacheDir.resolve("hero_art_image_cache"))
+                    .maxSizeBytes(96L * 1024 * 1024)
+                    .build()
+            }
             .components {
                 add(SvgDecoder.Factory())
             }
