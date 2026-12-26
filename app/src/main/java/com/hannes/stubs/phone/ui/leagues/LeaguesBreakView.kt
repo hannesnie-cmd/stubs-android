@@ -113,12 +113,20 @@ fun LeaguesBreakView(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = modifier,
     ) {
-        // Countdown Card
+        // Countdown Card with warm crimson atmospheric wash
         item(key = "break_card") {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .smokedSurface(shape = RoundedCornerShape(24.dp), elevation = 12.dp)
+                    .smokedSurface(shape = RoundedCornerShape(24.dp), elevation = 14.dp)
+                    .background(
+                        androidx.compose.ui.graphics.Brush.radialGradient(
+                            0.0f to StubsColors.Red.copy(alpha = 0.22f),
+                            0.75f to androidx.compose.ui.graphics.Color.Transparent,
+                            center = androidx.compose.ui.geometry.Offset(120f, 80f),
+                            radius = 540f,
+                        )
+                    )
                     .padding(18.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

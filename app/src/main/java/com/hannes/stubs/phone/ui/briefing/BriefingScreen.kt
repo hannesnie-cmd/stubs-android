@@ -123,7 +123,7 @@ fun BriefingScreen(
     }
 
     val (line1, line2) = game.displayMatchup(brand)
-    val sep = game.matchupSeparator(brand)
+    val sep = if (game.awayFirst(brand)) "@" else "VS"
     val heroPick = remember(game, heroArt, briefing) {
         val raw = pickHeroArt(
             art = heroArt,
@@ -160,7 +160,7 @@ fun BriefingScreen(
         ClubMistBackdrop(
             leftColour = leftClubColour,
             rightColour = rightClubColour,
-            alpha = 0.55f,
+            alpha = 0.68f,
             modifier = Modifier.fillMaxSize(),
         )
 
@@ -170,7 +170,7 @@ fun BriefingScreen(
                 .verticalScroll(rememberScrollState())
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(bottom = 112.dp),
+                .padding(bottom = 136.dp),
         ) {
             // Top bar: Back, Keep bookmark (long-press opens GameMenu), Reminder bell
             // Top bar: Back + BRIEFING /// on left, Keep + Reminder bell on right (matches iOS BriefingView)
@@ -349,24 +349,22 @@ fun BriefingScreen(
 
             Spacer(Modifier.height(20.dp))
 
-            // 3-Act Selector Bar
+            // Unified DarkGlass 3-Act Segmented Bar with glowing Lightsaber
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = PhoneTokens.SIDE_PADDING.dp),
+                    .padding(horizontal = PhoneTokens.SIDE_PADDING.dp)
+                    .smokedSurface(shape = RoundedCornerShape(22.dp), elevation = 8.dp)
+                    .padding(4.dp),
             ) {
-                BriefingAct.entries.forEachIndexed { idx, act ->
+                BriefingAct.entries.forEach { act ->
                     val selected = act == activeAct
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
                             .weight(1f)
-                            .smokedSurface(
-                                shape = RoundedCornerShape(14.dp),
-                                elevation = if (selected) 8.dp else 2.dp,
-                                highlightColor = if (selected) StubsColors.Paper else null,
-                            )
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(if (selected) StubsColors.Paper.copy(alpha = 0.09f) else Color.Transparent)
                             .stubsPressScale(pressedScale = 0.96f) {
                                 lastActIdx = activeAct.ordinal
                                 activeAct = act
@@ -429,6 +427,21 @@ fun BriefingScreen(
                 }
             }
         }
+
+        // Soft bottom fade so scrolled content & pitch players glide cleanly behind KickoffBar
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(108.dp)
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.55f to StubsColors.Bg.copy(alpha = 0.85f),
+                        1f to StubsColors.Bg,
+                    )
+                )
+        )
 
         // Sticky Bottom Kick-off Bar
         StickyKickoffBar(
@@ -586,11 +599,11 @@ private fun ActWhyContent(
             actionLabel = brand.phoneWord("full_table"),
             onAction = onOpenFullTable,
         ) {
-            Row(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp)) {
                 Text("#", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StubsColors.Muted, modifier = Modifier.width(24.dp))
                 Text(brand.phoneWord("club").uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StubsColors.Muted, modifier = Modifier.weight(1f))
-                Text(brand.phoneWord("points").uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StubsColors.Muted, textAlign = TextAlign.End, modifier = Modifier.width(36.dp))
-                Text(brand.phoneWord("if_win").uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StubsColors.Red, textAlign = TextAlign.End, modifier = Modifier.width(48.dp))
+                Text(brand.phoneWord("points").uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StubsColors.Muted, textAlign = TextAlign.End, modifier = Modifier.width(38.dp))
+                Text(brand.phoneWord("if_win").uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StubsColors.Red, textAlign = TextAlign.End, modifier = Modifier.width(52.dp))
             }
             HorizontalDivider(color = StubsColors.Divider)
             tableRows.forEach { r ->
@@ -598,13 +611,14 @@ private fun ActWhyContent(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(if (r.playing) StubsColors.Paper.copy(alpha = 0.07f) else Color.Transparent)
-                        .padding(vertical = 8.dp),
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (r.playing) StubsColors.Paper.copy(alpha = 0.08f) else Color.Transparent)
+                        .padding(horizontal = 6.dp, vertical = 8.dp),
                 ) {
-                    Text(r.rank.toString(), fontFamily = StubsFonts.BarlowSemiCondensed, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = StubsColors.Muted, modifier = Modifier.width(24.dp))
+                    Text(r.rank.toString(), fontFamily = StubsFonts.BarlowSemiCondensed, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = StubsColors.Muted, modifier = Modifier.width(22.dp))
                     Text(r.name, fontFamily = StubsFonts.Barlow, fontWeight = if (r.playing) FontWeight.Bold else FontWeight.Normal, fontSize = 14.sp, color = StubsColors.Paper, modifier = Modifier.weight(1f))
-                    Text(r.points.toString(), fontFamily = StubsFonts.BarlowSemiCondensed, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = StubsColors.Paper, textAlign = TextAlign.End, modifier = Modifier.width(36.dp))
-                    Text(r.ifWin?.toString() ?: "—", fontFamily = StubsFonts.BarlowSemiCondensed, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = if (r.ifWin != null) StubsColors.Red else StubsColors.Muted, textAlign = TextAlign.End, modifier = Modifier.width(48.dp))
+                    Text(r.points.toString(), fontFamily = StubsFonts.BarlowSemiCondensed, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = StubsColors.Paper, textAlign = TextAlign.End, modifier = Modifier.width(38.dp))
+                    Text(r.ifWin?.toString() ?: "—", fontFamily = StubsFonts.BarlowSemiCondensed, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = if (r.ifWin != null) StubsColors.Red else StubsColors.Muted, textAlign = TextAlign.End, modifier = Modifier.width(50.dp))
                 }
             }
         }

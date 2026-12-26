@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -62,6 +63,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -92,33 +94,45 @@ fun Modifier.slant(degrees: Float = PhoneTokens.TITLE_SLANT): Modifier = this.dr
 }
 
 /**
- * Android-native Smoked Obsidian surface:
- * Deep obsidian fill (#141414 at 94% alpha) + 1dp top-lit specular gradient rim + soft drop shadow.
+ * Exact port of iOS `SharedGlass.swift` `DarkGlass`:
+ * Translucent smoked obsidian lens + whisper of top-third specular sheen + 4-stop specular rim + deep shadow.
  */
 fun Modifier.smokedSurface(
     shape: Shape = RoundedCornerShape(PhoneTokens.CARD_RADIUS.dp),
-    fill: Color = StubsColors.SmokedFill,
-    elevation: Dp = 10.dp,
-    borderWidth: Dp = 1.dp,
+    fill: Color = Color(0xB80E0E11),
+    elevation: Dp = 14.dp,
+    borderWidth: Dp = 0.85.dp,
     highlightColor: Color? = null,
 ): Modifier = this
     .shadow(
         elevation = elevation,
         shape = shape,
-        ambientColor = Color.Black.copy(alpha = 0.65f),
-        spotColor = Color.Black.copy(alpha = 0.75f),
+        ambientColor = Color.Black.copy(alpha = 0.72f),
+        spotColor = Color.Black.copy(alpha = 0.82f),
     )
     .clip(shape)
     .background(fill)
+    .background(
+        Brush.verticalGradient(
+            0.0f to Color.White.copy(alpha = 0.085f),
+            0.36f to Color.Transparent,
+            1.0f to Color.Black.copy(alpha = 0.16f),
+        )
+    )
     .border(
         width = borderWidth,
         brush = if (highlightColor != null) {
             Brush.verticalGradient(
-                listOf(highlightColor.copy(alpha = 0.85f), highlightColor.copy(alpha = 0.25f))
+                0.0f to highlightColor.copy(alpha = 0.92f),
+                0.5f to highlightColor.copy(alpha = 0.55f),
+                1.0f to highlightColor.copy(alpha = 0.30f),
             )
         } else {
             Brush.verticalGradient(
-                listOf(StubsColors.SpecularTop, StubsColors.SpecularBottom)
+                0.0f to Color.White.copy(alpha = 0.30f),
+                0.38f to Color.White.copy(alpha = 0.07f),
+                0.70f to Color.White.copy(alpha = 0.03f),
+                1.0f to Color.White.copy(alpha = 0.13f),
             )
         },
         shape = shape,
@@ -411,7 +425,15 @@ private fun measureCondensedWidthPx(text: String, baseSizeSp: Float): Float {
         )
     }
     val measured = remember(text, style, measurer) {
-        runCatching { measurer.measure(AnnotatedString(text), style = style, maxLines = 1).size.width.toFloat() }.getOrDefault(0f)
+        runCatching {
+            measurer.measure(
+                text = AnnotatedString(text),
+                style = style,
+                maxLines = 1,
+                softWrap = false,
+                constraints = Constraints(),
+            ).size.width.toFloat()
+        }.getOrDefault(0f)
     }
     return if (measured > 1f) measured else text.length * baseSizeSp * 0.44f * density.density
 }
@@ -460,6 +482,7 @@ fun HeroPosterTitle(
             softWrap = false,
             style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
             modifier = Modifier
+                .wrapContentWidth(align = Alignment.CenterHorizontally, unbounded = true)
                 .graphicsLayer(scaleX = fit.scaleX, transformOrigin = TransformOrigin.Center)
                 .slant(),
         )
@@ -503,6 +526,7 @@ fun HeroPosterTitle(
                 softWrap = false,
                 style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
                 modifier = Modifier
+                    .wrapContentWidth(align = Alignment.CenterHorizontally, unbounded = true)
                     .graphicsLayer(scaleX = fit.scaleX, transformOrigin = TransformOrigin.Center)
                     .slant(),
             )
@@ -558,6 +582,10 @@ fun SlantLinesTitle(
                 textAlign = if (center) TextAlign.Center else TextAlign.Start,
                 style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
                 modifier = Modifier
+                    .wrapContentWidth(
+                        align = if (center) Alignment.CenterHorizontally else Alignment.Start,
+                        unbounded = true,
+                    )
                     .graphicsLayer(
                         scaleX = sx,
                         transformOrigin = if (center) TransformOrigin.Center else TransformOrigin(0f, 0.5f),
@@ -618,6 +646,7 @@ fun PosterTitle(
             softWrap = false,
             style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
             modifier = Modifier
+                .wrapContentWidth(align = Alignment.Start, unbounded = true)
                 .graphicsLayer(scaleX = sx, transformOrigin = TransformOrigin(0f, 0.5f))
                 .slant(),
         )
@@ -637,6 +666,7 @@ fun PosterTitle(
                 softWrap = false,
                 style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
                 modifier = Modifier
+                    .wrapContentWidth(align = Alignment.Start, unbounded = true)
                     .graphicsLayer(scaleX = sx, transformOrigin = TransformOrigin(0f, 0.5f))
                     .slant(),
             )

@@ -96,7 +96,7 @@ object DemoHooks {
             ),
             Game(
                 tvgId = "espn-401671820",
-                title = "Miami Dolphins @ Buffalo Bills",
+                title = "Patriots @ Buffalo Bills",
                 channel = Channel("CBS · NFL Network", STREAM_EN, lang = "en", quality = "fhd"),
                 copies = listOf(
                     Channel("CBS · NFL Network", STREAM_EN, lang = "en", quality = "fhd"),
@@ -113,15 +113,15 @@ object DemoHooks {
                 round = "Week 16",
                 tier = "make_time",
                 home = Team(id = "2", name = "Buffalo Bills"),
-                away = Team(id = "15", name = "Miami Dolphins"),
+                away = Team(id = "17", name = "Patriots"),
                 homeAbbr = "BUF",
-                awayAbbr = "MIA",
+                awayAbbr = "NE",
                 homeCrest = nflCrest("buf"),
-                awayCrest = nflCrest("mia"),
-                background = "$ASSET_BASE/nfl-bg-portrait.webp",
+                awayCrest = nflCrest("ne"),
+                background = "$ASSET_BASE/patriots-crest-bg.webp",
                 venue = "Highmark Stadium",
                 broadcaster = "CBS",
-                summary = "AFC East showdown under the lights in Orchard Park. Division lead and wild-card tiebreakers at stake.",
+                summary = "AFC East showdown under the lights in Orchard Park. Division rivals meet with playoff seeding on the line.",
                 briefing = true,
                 hero = true,
             ),
@@ -367,7 +367,7 @@ object DemoHooks {
                                 kickoff = later2,
                                 end = later2.plusSeconds(3 * 3600),
                                 home = LgSide("BUF", "Buffalo Bills", "Bills", 0xFF00338D, nflCrest("buf")),
-                                away = LgSide("MIA", "Miami Dolphins", "Dolphins", 0xFF008E97, nflCrest("mia")),
+                                away = LgSide("NE", "New England Patriots", "Patriots", 0xFF002244, nflCrest("ne")),
                                 tier = "make_time",
                                 stakes = "derby",
                                 why = "AFC East prime-time showdown.",
@@ -510,11 +510,11 @@ object DemoHooks {
         )
 
         val homeBlock = HomeBlock(
-            hero = HomeHero(uid = "espn-704512", competitionKey = "bl1", tier = 1),
+            hero = HomeHero(uid = "espn-704512", competitionKey = "bl1", tier = 1, clubs = listOf("132", "124")),
             heroes = listOf(
-                HomeHero(uid = "espn-704512", competitionKey = "bl1", tier = 1),
-                HomeHero(uid = "espn-704889", competitionKey = "ere", tier = 1),
-                HomeHero(uid = "espn-401671820", competitionKey = "nfl", tier = 1),
+                HomeHero(uid = "espn-704512", competitionKey = "bl1", tier = 1, clubs = listOf("132", "124")),
+                HomeHero(uid = "espn-704889", competitionKey = "ere", tier = 1, clubs = listOf("139", "142")),
+                HomeHero(uid = "espn-401671820", competitionKey = "nfl", tier = 1, clubs = listOf("2", "17")),
             ),
             tabs = emptyList(),
         )

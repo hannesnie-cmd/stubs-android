@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,9 +32,12 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -80,7 +84,10 @@ fun Modifier.stubsPressScale(
 }
 
 /**
- * Luminous multi-layered Stubs red laser bar (soft bloom + vivid core + hot center filament).
+ * Volumetric 3-layer Stubs red Lightsaber (port of iOS `SharedGlass.swift`):
+ *   1. Wide rising red mist halo
+ *   2. Tight hugging red bloom
+ *   3. Crisp Stubs-red capsule blade with subtle warm-white core glint
  */
 @Composable
 fun SaberGlow(
@@ -88,44 +95,67 @@ fun SaberGlow(
     height: Dp = 3.dp,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier.width(width).height(height)) {
-        // Soft red ambient bloom
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .shadow(
-                    elevation = 10.dp,
-                    shape = CircleShape,
-                    ambientColor = StubsColors.Red,
-                    spotColor = StubsColors.Red,
-                )
-                .clip(CircleShape)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            StubsColors.Red.copy(alpha = 0.55f),
-                            StubsColors.Red,
-                            StubsColors.Red.copy(alpha = 0.55f),
-                        )
-                    )
-                )
+    val red = StubsColors.Red
+    val core = Color(0xFFFFD6DC)
+    Canvas(modifier = modifier.width(width).height(height)) {
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+
+        // Layer 1: Wide rising red mist
+        val mistRx = size.width * 1.25f
+        val mistRy = 16.dp.toPx()
+        val mistCenterY = cy - 4.dp.toPx()
+        scale(scaleX = 1f, scaleY = mistRy / mistRx.coerceAtLeast(1f), pivot = Offset(cx, mistCenterY)) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    0.0f to red.copy(alpha = 0.44f),
+                    0.45f to red.copy(alpha = 0.16f),
+                    1.0f to Color.Transparent,
+                    center = Offset(cx, mistCenterY),
+                    radius = mistRx.coerceAtLeast(1f),
+                ),
+                radius = mistRx.coerceAtLeast(1f),
+                center = Offset(cx, mistCenterY),
+            )
+        }
+
+        // Layer 2: Tight hugging red bloom
+        val bloomRx = (size.width / 2f) + 7.dp.toPx()
+        val bloomRy = 5.dp.toPx()
+        scale(scaleX = 1f, scaleY = bloomRy / bloomRx.coerceAtLeast(1f), pivot = Offset(cx, cy)) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    0.0f to red.copy(alpha = 0.85f),
+                    0.6f to red.copy(alpha = 0.35f),
+                    1.0f to Color.Transparent,
+                    center = Offset(cx, cy),
+                    radius = bloomRx.coerceAtLeast(1f),
+                ),
+                radius = bloomRx.coerceAtLeast(1f),
+                center = Offset(cx, cy),
+            )
+        }
+
+        // Layer 3: Crisp red blade + warm-white filament
+        drawRoundRect(
+            color = red,
+            topLeft = Offset.Zero,
+            size = size,
+            cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),
         )
-        // Subtle bright center filament for crisp laser feel
-        Box(
-            modifier = Modifier
-                .align(androidx.compose.ui.Alignment.Center)
-                .width(width * 0.72f)
-                .height((height.value * 0.4f).coerceAtLeast(1f).dp)
-                .clip(CircleShape)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            Color.Transparent,
-                            StubsColors.Paper.copy(alpha = 0.42f),
-                            Color.Transparent,
-                        )
-                    )
-                )
+        val coreW = size.width * 0.68f
+        val coreH = (size.height * 0.40f).coerceAtLeast(1f)
+        drawRoundRect(
+            brush = Brush.horizontalGradient(
+                0.0f to Color.Transparent,
+                0.5f to core.copy(alpha = 0.62f),
+                1.0f to Color.Transparent,
+                startX = cx - coreW / 2f,
+                endX = cx + coreW / 2f,
+            ),
+            topLeft = Offset(cx - coreW / 2f, cy - coreH / 2f),
+            size = Size(coreW, coreH),
+            cornerRadius = CornerRadius(coreH / 2f, coreH / 2f),
         )
     }
 }

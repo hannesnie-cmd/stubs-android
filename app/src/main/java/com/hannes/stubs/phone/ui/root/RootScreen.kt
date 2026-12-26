@@ -70,7 +70,11 @@ import com.hannes.stubs.phone.ui.theme.smokedSurface
 import com.hannes.stubs.phone.ui.theme.stubsPressScale
 
 @Composable
-fun RootScreen(viewModel: StubsAppViewModel) {
+fun RootScreen(
+    viewModel: StubsAppViewModel,
+    initialHeroPage: Int = 0,
+    initialCutoutVariant: Int = 0,
+) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
 
@@ -122,7 +126,12 @@ fun RootScreen(viewModel: StubsAppViewModel) {
                     modifier = Modifier.fillMaxSize(),
                 ) { tab ->
                     when (tab) {
-                        AppTab.HOME -> HomeScreen(state = state, viewModel = viewModel)
+                        AppTab.HOME -> HomeScreen(
+                            state = state,
+                            viewModel = viewModel,
+                            initialHeroPage = initialHeroPage,
+                            initialCutoutVariant = initialCutoutVariant,
+                        )
                         AppTab.SCHEDULE -> ScheduleScreen(state = state, viewModel = viewModel)
                         AppTab.LEAGUES -> LeaguesScreen(state = state, viewModel = viewModel)
                     }
@@ -292,35 +301,48 @@ private fun FloatingSmokedDock(
         val centerX = 8.dp + slotW * (activeIndex + 0.5f)
         val beamX = centerX - beamW / 2
 
-        // Soft red under-glass radial glow bent by the smoked glass capsule
+        // Rich volumetric red under-glass mist bent by the smoked glass capsule
         Box(
             modifier = Modifier
-                .width(beamW * 1.9f)
-                .height(34.dp)
-                .offset(x = centerX - beamW * 0.95f)
+                .width(beamW * 2.8f)
+                .height(48.dp)
+                .offset(x = centerX - beamW * 1.4f)
                 .align(Alignment.BottomStart)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(StubsColors.Red.copy(alpha = 0.55f), Color.Transparent),
+                        0.0f to StubsColors.Red.copy(alpha = 0.46f),
+                        0.45f to StubsColors.Red.copy(alpha = 0.18f),
+                        1.0f to Color.Transparent,
                     )
                 )
         )
 
-        // Smoked Obsidian floating glass capsule
+        // Smoked Obsidian floating glass capsule (1:1 iOS DarkGlass)
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(CircleShape)
-                .background(Color(0xE6141416))
-                .border(
-                    width = 1.dp,
-                    brush = Brush.verticalGradient(
-                        listOf(StubsColors.Paper.copy(alpha = 0.24f), StubsColors.Paper.copy(alpha = 0.06f))
-                    ),
+                .smokedSurface(
                     shape = CircleShape,
+                    fill = Color(0xBD0B0B0D),
+                    elevation = 20.dp,
                 )
                 .padding(horizontal = 8.dp),
         ) {
+            // Inner rising red reflection clipped cleanly inside the glass lens
+            Box(
+                modifier = Modifier
+                    .width(beamW * 2.4f)
+                    .height(42.dp)
+                    .offset(x = centerX - 8.dp - beamW * 1.2f)
+                    .align(Alignment.BottomStart)
+                    .background(
+                        Brush.radialGradient(
+                            0.0f to StubsColors.Red.copy(alpha = 0.30f),
+                            0.55f to StubsColors.Red.copy(alpha = 0.08f),
+                            1.0f to Color.Transparent,
+                        )
+                    )
+            )
             Row(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,

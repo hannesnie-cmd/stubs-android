@@ -88,10 +88,10 @@ fun StreamChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
-            .height(44.dp)
-            .smokedSurface(shape = CircleShape, elevation = 8.dp)
+            .height(52.dp)
+            .smokedSurface(shape = CircleShape, elevation = 10.dp)
             .stubsPressScale(pressedScale = 0.96f, onClick = onClick)
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 16.dp),
     ) {
         if (!logoUrl.isNullOrBlank()) {
             StubsImage(
@@ -246,53 +246,49 @@ private fun PlayerGameCard(
 ) {
     val homeAbbr = game.homeAbbr ?: game.home?.name?.take(3)?.uppercase() ?: game.title.take(3).uppercase()
     val awayAbbr = game.awayAbbr ?: game.away?.name?.take(3)?.uppercase().orEmpty()
+    val footer = (game.broadcaster ?: game.channel.name).ifBlank {
+        if (awayAbbr.isNotEmpty()) "$homeAbbr · $awayAbbr" else homeAbbr
+    }
     Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier
-            .width(PhoneTokens.PLAYER_LIST_CARD_WIDTH.dp)
-            .height(PhoneTokens.PLAYER_LIST_CARD_HEIGHT.dp)
+            .width(114.dp)
+            .height(104.dp)
             .smokedSurface(
-                shape = RoundedCornerShape(PhoneTokens.PLAYER_LIST_CARD_RADIUS.dp),
-                elevation = 6.dp,
-                highlightColor = if (isLive) StubsColors.Red else if (game.starred) StubsColors.Paper.copy(alpha = 0.5f) else null,
+                shape = RoundedCornerShape(18.dp),
+                fill = if (isLive) Color(0xC2240B10) else Color(0x9A161619),
+                elevation = 8.dp,
+                highlightColor = if (isLive) StubsColors.Red else null,
             )
             .stubsPressScale(pressedScale = 0.95f, onClick = onClick)
-            .padding(10.dp),
+            .padding(horizontal = 10.dp, vertical = 12.dp),
     ) {
+        Text(
+            text = if (isLive) brand.playerWord("ui_live").uppercase() else game.kickoff?.let { BerlinTime.clock(it) } ?: "TBD",
+            fontFamily = StubsFonts.Barlow,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+            color = if (isLive) StubsColors.Red else StubsColors.Paper,
+            maxLines = 1,
+        )
         Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(
-                text = if (isLive) brand.playerWord("ui_live") else game.kickoff?.let { BerlinTime.clock(it) } ?: "TBD",
-                fontFamily = StubsFonts.Barlow,
-                fontWeight = FontWeight.Bold,
-                fontSize = 10.sp,
-                color = if (isLive) StubsColors.Red else StubsColors.Muted,
-            )
-            if (!isLive) {
-                Icon(
-                    imageVector = if (game.starred || game.mine) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                    contentDescription = "Keep",
-                    tint = if (game.starred || game.mine) StubsColors.Red else StubsColors.Muted,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Crest(url = game.homeCrest, abbr = homeAbbr, size = PhoneTokens.PLAYER_CREST.dp)
+            Crest(url = game.homeCrest, abbr = homeAbbr, size = 30.dp)
             if (awayAbbr.isNotEmpty()) {
-                Crest(url = game.awayCrest, abbr = awayAbbr, size = PhoneTokens.PLAYER_CREST.dp)
+                Crest(url = game.awayCrest, abbr = awayAbbr, size = 30.dp)
             }
         }
         Text(
-            text = if (awayAbbr.isNotEmpty()) "$homeAbbr·$awayAbbr" else homeAbbr,
-            fontFamily = StubsFonts.BarlowCondensed,
-            fontWeight = FontWeight.Bold,
-            fontSize = 14.sp,
-            color = StubsColors.Paper,
+            text = footer,
+            fontFamily = StubsFonts.Barlow,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 12.sp,
+            color = StubsColors.Muted,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

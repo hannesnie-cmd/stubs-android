@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.FullscreenExit
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -61,9 +62,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import com.hannes.stubs.phone.ui.theme.slant
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import com.hannes.stubs.phone.ui.theme.slant
+import com.hannes.stubs.phone.ui.theme.stubsPressScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hannes.stubs.phone.R
@@ -161,7 +166,7 @@ fun PlayerScreenContent(
         )
     }
     val (line1, line2) = game?.displayMatchup(brand) ?: (state.gameTitle to null)
-    val sep = game?.matchupSeparator(brand) ?: "v"
+    val sep = if (game?.awayFirst(brand) == true) "@" else "VS"
     val isTrouble = state.phase == PlaybackPhase.FAILED ||
         state.phase == PlaybackPhase.PUBLIC_PROMPT ||
         state.phase == PlaybackPhase.HANDOFF ||
@@ -219,9 +224,9 @@ fun PlayerScreenContent(
                                 onTryAnyway = onTryAnyway,
                             )
                             GlassCircleButton(
-                                icon = Icons.Rounded.Close,
+                                icon = Icons.Rounded.KeyboardArrowDown,
                                 contentDescription = "Close",
-                                size = 36.dp,
+                                size = 38.dp,
                                 modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
                                 onClick = { if (sidePanel != null) sidePanel = null else onClose() },
                             )
@@ -238,11 +243,16 @@ fun PlayerScreenContent(
                                 color = StubsColors.EyebrowLeague,
                             )
                             Text(
-                                text = if (line2 != null) "${line1.uppercase()} $sep ${line2.uppercase()}" else line1.uppercase(),
+                                text = buildAnnotatedString {
+                                    withStyle(SpanStyle(color = StubsColors.Paper)) { append(line1.uppercase()) }
+                                    if (line2 != null) {
+                                        withStyle(SpanStyle(color = StubsColors.Red)) { append(" $sep ") }
+                                        withStyle(SpanStyle(color = StubsColors.Paper)) { append(line2.uppercase()) }
+                                    }
+                                },
                                 fontFamily = StubsFonts.BarlowCondensed,
                                 fontWeight = FontWeight.Black,
                                 fontSize = PhoneTokens.PLAYER_UNDER_TITLE.sp,
-                                color = StubsColors.Paper,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.slant(),
@@ -313,12 +323,12 @@ fun PlayerScreenContent(
                                 .align(Alignment.BottomCenter)
                                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f))))
                         )
-                        // Left edge: Close top, Play/Pause bottom
+                        // Left edge: Down chevron top, Play/Pause bottom
                         Column(
                             verticalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier.fillMaxHeight().align(Alignment.CenterStart).padding(20.dp),
                         ) {
-                            GlassCircleButton(icon = Icons.Rounded.Close, contentDescription = "Close", size = 44.dp, onClick = onClose)
+                            GlassCircleButton(icon = Icons.Rounded.KeyboardArrowDown, contentDescription = "Close", size = 44.dp, onClick = onClose)
                             GlassCircleButton(
                                 icon = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                 contentDescription = "Play/Pause",
@@ -326,7 +336,7 @@ fun PlayerScreenContent(
                                 onClick = onTogglePlayPause,
                             )
                         }
-                        // Bottom foot: Eyebrow + slanted 1-line title
+                        // Bottom foot: Eyebrow + slanted 1-line title with bold red VS/@
                         Column(
                             modifier = Modifier
                                 .align(Alignment.BottomStart)
@@ -347,54 +357,54 @@ fun PlayerScreenContent(
                                 )
                             }
                             Text(
-                                text = if (line2 != null) "${line1.uppercase()} $sep ${line2.uppercase()}" else line1.uppercase(),
+                                text = buildAnnotatedString {
+                                    withStyle(SpanStyle(color = StubsColors.Paper)) { append(line1.uppercase()) }
+                                    if (line2 != null) {
+                                        withStyle(SpanStyle(color = StubsColors.Red)) { append(" $sep ") }
+                                        withStyle(SpanStyle(color = StubsColors.Paper)) { append(line2.uppercase()) }
+                                    }
+                                },
                                 fontFamily = StubsFonts.BarlowCondensed,
                                 fontWeight = FontWeight.Black,
                                 fontSize = PhoneTokens.PLAYER_SIDE_TITLE.sp,
-                                color = StubsColors.Paper,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.slant(),
                             )
                         }
-                        // Right edge: Games, Streams, Briefing, PiP, Exit Fullscreen
+                        // Right edge: captioned GlassCircleButtons matching ios_player_sideways.webp
                         Column(
-                            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+                            verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.fillMaxHeight().align(Alignment.CenterEnd).padding(20.dp),
+                            modifier = Modifier.fillMaxHeight().align(Alignment.CenterEnd).padding(horizontal = 18.dp, vertical = 14.dp),
                         ) {
                             if (lists.tabs.isNotEmpty()) {
-                                GlassCircleButton(
+                                SideRailButton(
                                     icon = Icons.Rounded.ViewAgenda,
-                                    contentDescription = brand.playerWord("ui_games"),
-                                    size = 44.dp,
+                                    label = brand.playerWord("ui_games").ifBlank { "Games" },
                                     onClick = { sidePanel = PlayerPanel.GAMES },
                                 )
                             }
-                            GlassCircleButton(
+                            SideRailButton(
                                 icon = Icons.Rounded.Tune,
-                                contentDescription = brand.playerWord("streams"),
-                                size = 44.dp,
+                                label = brand.playerWord("streams").ifBlank { "Streams" },
                                 onClick = { sidePanel = PlayerPanel.STREAMS },
                             )
                             if (game != null && !state.isAllDayChannel) {
-                                GlassCircleButton(
+                                SideRailButton(
                                     icon = Icons.Rounded.Description,
-                                    contentDescription = brand.playerWord("briefing"),
-                                    size = 44.dp,
+                                    label = brand.playerWord("briefing").ifBlank { "Briefing" },
                                     onClick = onOpenBriefing,
                                 )
                             }
-                            GlassCircleButton(
+                            SideRailButton(
                                 icon = Icons.Rounded.PictureInPictureAlt,
-                                contentDescription = brand.playerWord("ui_pip"),
-                                size = 44.dp,
+                                label = brand.playerWord("ui_pip").ifBlank { "PiP" },
                                 onClick = onEnterPip,
                             )
-                            GlassCircleButton(
+                            SideRailButton(
                                 icon = Icons.Rounded.FullscreenExit,
-                                contentDescription = "Exit full screen",
-                                size = 44.dp,
+                                label = "Exit",
                                 onClick = onToggleFullscreen,
                             )
                         }
@@ -468,26 +478,26 @@ fun PlayerScreenContent(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        GlassCircleButton(icon = Icons.Rounded.Close, contentDescription = "Close", size = 40.dp, onClick = onClose)
+                        GlassCircleButton(icon = Icons.Rounded.KeyboardArrowDown, contentDescription = "Close", size = 42.dp, onClick = onClose)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (game != null && !state.isAllDayChannel) {
                                 GlassCircleButton(
                                     icon = Icons.Rounded.Description,
                                     contentDescription = brand.playerWord("briefing"),
-                                    size = 40.dp,
+                                    size = 42.dp,
                                     onClick = onOpenBriefing,
                                 )
                             }
                             GlassCircleButton(
                                 icon = if (state.isMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
                                 contentDescription = "Mute",
-                                size = 40.dp,
+                                size = 42.dp,
                                 onClick = onToggleMute,
                             )
                             GlassCircleButton(
                                 icon = Icons.Rounded.PictureInPictureAlt,
                                 contentDescription = brand.playerWord("ui_pip"),
-                                size = 40.dp,
+                                size = 42.dp,
                                 onClick = onEnterPip,
                             )
                         }
@@ -545,31 +555,41 @@ fun PlayerScreenContent(
                 )
             }
 
-            // 3. Thumb-reach controls (always visible): PaperPill Play/Pause + StreamChip + Fullscreen
+            // 3. Thumb-reach controls (1:1 ios_player_upright.webp): 52dp Paper circle Play/Pause + wide glass StreamChip + 52dp Fullscreen circle
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
             ) {
-                PaperPill(
-                    text = if (state.isPlaying) brand.playerWord("ui_pause") else brand.playerWord("ui_play"),
-                    icon = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    onClick = onTogglePlayPause,
-                )
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(CircleShape)
+                        .background(StubsColors.Paper)
+                        .stubsPressScale(pressedScale = 0.92f, onClick = onTogglePlayPause),
+                ) {
+                    androidx.compose.material3.Icon(
+                        imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        contentDescription = if (state.isPlaying) brand.playerWord("ui_pause") else brand.playerWord("ui_play"),
+                        tint = StubsColors.Bg,
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
                 StreamChip(
                     channel = state.currentChannel,
                     brand = brand,
                     heroArt = heroArt,
                     optionCount = state.options.size,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).height(52.dp),
                     onClick = onOpenStreamsSheet,
                 )
                 GlassCircleButton(
                     icon = Icons.Rounded.Fullscreen,
                     contentDescription = brand.playerWord("ui_full_screen"),
-                    size = 44.dp,
+                    size = 52.dp,
                     onClick = onToggleFullscreen,
                 )
             }
@@ -818,5 +838,32 @@ private fun TroubleVideoOverlay(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SideRailButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        GlassCircleButton(
+            icon = icon,
+            contentDescription = label,
+            size = 42.dp,
+            onClick = onClick,
+        )
+        Text(
+            text = label,
+            fontFamily = StubsFonts.Barlow,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 10.sp,
+            color = StubsColors.Paper.copy(alpha = 0.88f),
+            maxLines = 1,
+        )
     }
 }

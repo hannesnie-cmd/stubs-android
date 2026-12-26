@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -95,6 +97,7 @@ import com.hannes.stubs.phone.state.DeviceSheet
 import com.hannes.stubs.phone.state.StubsAppViewModel
 import com.hannes.stubs.phone.state.StubsUiState
 import com.hannes.stubs.phone.ui.theme.Atmosphere
+import com.hannes.stubs.phone.ui.theme.Crest
 import com.hannes.stubs.phone.ui.theme.DirectionalSwapContent
 import com.hannes.stubs.phone.ui.theme.GlassCircleButton
 import com.hannes.stubs.phone.ui.theme.GlassPill
@@ -181,16 +184,16 @@ private fun SettingsPageScaffold(
             painter = painterResource(id = R.drawable.onb_hero_floodlights),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxWidth().height(260.dp).alpha(0.32f),
+            modifier = Modifier.fillMaxWidth().height(300.dp).alpha(0.50f),
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(260.dp)
+                .height(300.dp)
                 .background(
                     Brush.verticalGradient(
-                        0f to StubsColors.Bg.copy(alpha = 0.4f),
-                        0.68f to StubsColors.Bg.copy(alpha = 0.88f),
+                        0f to StubsColors.Bg.copy(alpha = 0.28f),
+                        0.62f to StubsColors.Bg.copy(alpha = 0.80f),
                         1f to StubsColors.Bg,
                     )
                 )
@@ -281,25 +284,148 @@ private fun SettingsHomePage(
             Spacer(Modifier.height(14.dp))
         }
 
+        // iOS Signature Hero Card 1: Teams and leagues (overlapping club crests)
+        val crestBadges = remember(state.games) {
+            buildList {
+                state.games.forEach { g ->
+                    g.homeCrest?.let { add(it to (g.homeAbbr ?: g.home?.name?.take(3).orEmpty())) }
+                    g.awayCrest?.let { add(it to (g.awayAbbr ?: g.away?.name?.take(3).orEmpty())) }
+                }
+            }.distinctBy { it.first }
+        }
+        val leagueCount = state.leagues?.rows?.size ?: 0
+        val teamCount = crestBadges.size.coerceAtLeast(state.games.size)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .smokedSurface(shape = RoundedCornerShape(24.dp), elevation = 10.dp)
+                .clickable {
+                    if (state.isFriendSession && !state.isDemoMode) {
+                        viewModel.openDeviceSheet(DeviceSheet.TEAMS)
+                    }
+                }
+                .padding(18.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val shown = crestBadges.take(5)
+                    shown.forEachIndexed { idx, (url, abbr) ->
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .offset(x = (-8 * idx).dp)
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF1A1A1E))
+                                .border(1.5.dp, Color(0xFF0A0A0C), CircleShape)
+                                .padding(4.dp),
+                        ) {
+                            Crest(url = url, abbr = abbr, size = 26.dp)
+                        }
+                    }
+                    if (crestBadges.size > 5) {
+                        Text(
+                            text = "+${crestBadges.size - 5}",
+                            fontFamily = StubsFonts.Barlow,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = StubsColors.Muted,
+                            modifier = Modifier.offset(x = (-8 * shown.size + 12).dp),
+                        )
+                    }
+                }
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = StubsColors.Muted,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = brand.phoneWord("set_teams").ifBlank { "Teams and leagues" },
+                fontFamily = StubsFonts.Barlow,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                color = StubsColors.Paper,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = "$teamCount teams · $leagueCount leagues",
+                fontFamily = StubsFonts.Barlow,
+                fontSize = 13.sp,
+                color = StubsColors.Muted,
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        // iOS Signature Hero Card 2: Notifications (dual red squircle badges)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .smokedSurface(shape = RoundedCornerShape(24.dp), elevation = 10.dp)
+                .clickable { onNavigate(SettingsRoute.NOTICES) }
+                .padding(18.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(StubsColors.Red),
+                    ) {
+                        Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(StubsColors.Red),
+                    ) {
+                        Icon(Icons.Rounded.Groups, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
+                }
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = StubsColors.Muted,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = brand.phoneWord("set_notices").ifBlank { "Notifications" },
+                fontFamily = StubsFonts.Barlow,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                color = StubsColors.Paper,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = "${state.reminderChoices.leadMinutes} min before kick-off",
+                fontFamily = StubsFonts.Barlow,
+                fontSize = 13.sp,
+                color = StubsColors.Muted,
+            )
+        }
+
+        Spacer(Modifier.height(16.dp))
+
         // Your Stubs group
         SettingsSectionHeader("YOUR STUBS")
         SettingsGroup {
-            if (state.isFriendSession && !state.isDemoMode) {
-                SettingsRowItem(
-                    icon = Icons.Rounded.Groups,
-                    title = brand.phoneWord("set_teams"),
-                    subtitle = "Sports, clubs, and big games",
-                    onClick = { viewModel.openDeviceSheet(DeviceSheet.TEAMS) },
-                )
-                SettingsDivider()
-            }
-            SettingsRowItem(
-                icon = Icons.Rounded.NotificationsNone,
-                title = brand.phoneWord("set_notices"),
-                subtitle = "${state.reminderChoices.leadMinutes} min before kick-off",
-                onClick = { onNavigate(SettingsRoute.NOTICES) },
-            )
-            SettingsDivider()
             SettingsSwitchRow(
                 icon = Icons.Rounded.VisibilityOff,
                 title = brand.phoneWord("spoilers_hide"),
@@ -816,7 +942,7 @@ private fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .smokedSurface(shape = RoundedCornerShape(18.dp), elevation = 6.dp),
+            .smokedSurface(shape = RoundedCornerShape(22.dp), elevation = 8.dp),
         content = content,
     )
 }
@@ -881,8 +1007,11 @@ private fun SettingsSwitchRow(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = StubsColors.Paper,
+                checkedThumbColor = Color.White,
                 checkedTrackColor = StubsColors.Red,
+                uncheckedThumbColor = StubsColors.Paper.copy(alpha = 0.85f),
+                uncheckedTrackColor = StubsColors.Paper.copy(alpha = 0.16f),
+                uncheckedBorderColor = Color.Transparent,
             ),
         )
     }

@@ -104,6 +104,42 @@ class ParityScreenshotsTest {
     }
 
     @Test
+    fun renderHomeHeroAjaxBrandt() {
+        composeRule.mainClock.autoAdvance = false
+        val (vm, _) = makeDemoVm()
+        composeRule.setContent {
+            StubsTheme {
+                RootScreen(viewModel = vm, initialHeroPage = 1)
+            }
+        }
+        saveScreenshot("10b_home_hero_ajax_brandt")
+    }
+
+    @Test
+    fun renderHomeHeroPatriotsMaye() {
+        composeRule.mainClock.autoAdvance = false
+        val (vm, _) = makeDemoVm()
+        composeRule.setContent {
+            StubsTheme {
+                RootScreen(viewModel = vm, initialHeroPage = 2)
+            }
+        }
+        saveScreenshot("10c_home_hero_nfl_maye")
+    }
+
+    @Test
+    fun renderHomeHeroBayernOlise() {
+        composeRule.mainClock.autoAdvance = false
+        val (vm, _) = makeDemoVm()
+        composeRule.setContent {
+            StubsTheme {
+                RootScreen(viewModel = vm, initialHeroPage = 0, initialCutoutVariant = 1)
+            }
+        }
+        saveScreenshot("10d_home_hero_bayern_olise")
+    }
+
+    @Test
     fun renderSchedule() {
         composeRule.mainClock.autoAdvance = false
         val (vm, _) = makeDemoVm()

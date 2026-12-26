@@ -39,11 +39,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,6 +59,7 @@ import com.hannes.stubs.phone.core.BrandConfig
 import com.hannes.stubs.phone.core.Game
 import com.hannes.stubs.phone.core.GameWindow
 import com.hannes.stubs.phone.core.HeroArtIndex
+import com.hannes.stubs.phone.core.HeroArtPick
 import com.hannes.stubs.phone.core.PhoneTokens
 import com.hannes.stubs.phone.core.pickHeroArt
 import com.hannes.stubs.phone.state.StubsAppViewModel
@@ -68,6 +72,7 @@ import com.hannes.stubs.phone.ui.theme.PosterTitle
 import com.hannes.stubs.phone.ui.theme.Slashes
 import com.hannes.stubs.phone.ui.theme.StubsColors
 import com.hannes.stubs.phone.ui.theme.StubsFonts
+import com.hannes.stubs.phone.ui.theme.StubsImage
 import com.hannes.stubs.phone.ui.theme.TierSlashes
 import com.hannes.stubs.phone.ui.theme.TopRow
 import com.hannes.stubs.phone.ui.theme.slant
@@ -132,8 +137,26 @@ fun ScheduleScreen(
         days.filter { it.isAfter(effectiveDay) && !gamesByDay[it].isNullOrEmpty() }
     }
 
+    val featurePick = remember(featureGame, state.heroArt) {
+        if (featureGame == null) HeroArtPick.None
+        else pickHeroArt(
+            state.heroArt,
+            tier = 1,
+            clubs = listOfNotNull(featureGame.home?.id, featureGame.away?.id),
+            competitionKey = featureGame.competitionKey,
+            sport = featureGame.sport,
+        )
+    }
+
     BoxWithConstraints(modifier = Modifier.fillMaxSize().background(StubsColors.Bg)) {
         val screenW = maxWidth
+
+        // Ambient colour wash (exact port of iOS ScheduleView.wash): blurs poster backdrop behind frosted cards
+        ScheduleAmbientWash(
+            pick = featurePick,
+            fallbackUrl = featureGame?.background,
+            modifier = Modifier.fillMaxSize(),
+        )
 
         LazyColumn(
             contentPadding = PaddingValues(bottom = (PhoneTokens.DOCK_HEIGHT + PhoneTokens.DOCK_BOTTOM + 36).dp),
@@ -146,6 +169,7 @@ fun ScheduleScreen(
                         game = featureGame,
                         brand = state.brand,
                         heroArt = state.heroArt,
+                        pick = featurePick,
                         isLive = featureGame.isLive(now),
                         availableWidth = screenW - (PhoneTokens.SIDE_PADDING * 2).dp,
                         onOpen = { viewModel.openBriefing(featureGame) },
@@ -192,6 +216,7 @@ fun ScheduleScreen(
                         games = dayGames,
                         windows = dayWindows,
                         brand = state.brand,
+                        heroArt = state.heroArt,
                         now = now,
                         onOpenBriefing = viewModel::openBriefing,
                         onWatch = viewModel::launchPlayer,
@@ -221,6 +246,7 @@ fun ScheduleScreen(
                         games = gamesByDay[d].orEmpty(),
                         windows = windowsByDay[d].orEmpty(),
                         brand = state.brand,
+                        heroArt = state.heroArt,
                         now = now,
                         onOpenBriefing = viewModel::openBriefing,
                         onWatch = viewModel::launchPlayer,
@@ -231,15 +257,15 @@ fun ScheduleScreen(
             }
         }
 
-        // 5. Pinned TopRow with Wordmark left + compact MineAllToggle capsule right
+        // 5. Pinned TopRow with Wordmark left + compact MineAllToggle capsule right (light vignette)
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 .background(
                     Brush.verticalGradient(
-                        0f to StubsColors.Bg.copy(alpha = 0.78f),
-                        0.65f to StubsColors.Bg.copy(alpha = 0.42f),
+                        0f to StubsColors.Bg.copy(alpha = 0.56f),
+                        0.60f to StubsColors.Bg.copy(alpha = 0.22f),
                         1f to Color.Transparent,
                     )
                 )
@@ -255,6 +281,56 @@ fun ScheduleScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ScheduleAmbientWash(
+    pick: HeroArtPick,
+    fallbackUrl: String?,
+    modifier: Modifier = Modifier,
+) {
+    val bgUrl = when (pick) {
+        is HeroArtPick.Cutout -> pick.crestBg
+        is HeroArtPick.Competition -> pick.bg
+        HeroArtPick.None -> fallbackUrl
+    }
+    Box(modifier = modifier) {
+        if (!bgUrl.isNullOrBlank()) {
+            StubsImage(
+                url = bgUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .alpha(0.56f)
+                    .blur(radius = 52.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded),
+            )
+        }
+        // Subtle warm crimson/obsidian ambient gradient so frosted DayChips & DaySheet pop richly
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.radialGradient(
+                        0.0f to StubsColors.Red.copy(alpha = 0.22f),
+                        0.55f to Color(0xFF281216).copy(alpha = 0.16f),
+                        1.0f to Color.Transparent,
+                    )
+                )
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to StubsColors.Bg.copy(alpha = 0.25f),
+                        0.42f to StubsColors.Bg.copy(alpha = 0.34f),
+                        0.82f to StubsColors.Bg.copy(alpha = 0.72f),
+                        1.0f to StubsColors.Bg.copy(alpha = 0.92f),
+                    )
+                )
+        )
     }
 }
 
@@ -310,6 +386,7 @@ private fun SchedulePoster(
     game: Game,
     brand: BrandConfig,
     heroArt: HeroArtIndex?,
+    pick: HeroArtPick,
     isLive: Boolean,
     availableWidth: Dp,
     onOpen: () -> Unit,
@@ -317,10 +394,7 @@ private fun SchedulePoster(
 ) {
     val haptics = LocalHapticFeedback.current
     val (l1, l2) = game.displayMatchup(brand)
-    val sep = game.matchupSeparator(brand).ifBlank { "VS" }
-    val pick = remember(game, heroArt) {
-        pickHeroArt(heroArt, tier = 1, clubs = listOfNotNull(game.home?.id, game.away?.id), competitionKey = game.competitionKey, sport = game.sport)
-    }
+    val sep = if (game.awayFirst(brand)) "@" else "VS"
 
     Box(
         modifier = Modifier
@@ -339,6 +413,7 @@ private fun SchedulePoster(
             fallbackUrl = game.background,
             fallbackRes = R.drawable.onb_hero_floodlights,
             cutoutShiftX = 62.dp,
+            scrimBottomAlpha = 0.85f,
             modifier = Modifier.fillMaxSize(),
         )
 
@@ -443,7 +518,11 @@ private fun DayChips(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .smokedSurface(shape = CircleShape, elevation = 8.dp)
+            .smokedSurface(
+                shape = CircleShape,
+                fill = Color(0x8A181216),
+                elevation = 10.dp,
+            )
             .padding(4.dp),
     ) {
         days.forEach { d ->
@@ -463,11 +542,11 @@ private fun DayChips(
                     .clickable(enabled = !empty || on) { onSelect(d) },
             ) {
                 Text(
-                    text = if (d == today) "TODAY" else BerlinTime.shortWeekday(d).uppercase(),
+                    text = if (d == today) "Today" else BerlinTime.shortWeekday(d).lowercase().replaceFirstChar { it.uppercase() },
                     fontFamily = StubsFonts.Barlow,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 10.5.sp,
-                    letterSpacing = 0.4.sp,
+                    fontSize = 11.sp,
+                    letterSpacing = 0.2.sp,
                     color = fg.copy(alpha = if (on) 0.65f else 0.72f),
                     maxLines = 1,
                 )
@@ -489,13 +568,14 @@ private fun DaySheet(
     games: List<Game>,
     windows: List<GameWindow>,
     brand: BrandConfig,
+    heroArt: HeroArtIndex?,
     now: Instant,
     onOpenBriefing: (Game) -> Unit,
     onWatch: (Game) -> Unit,
     onLongClick: (Game) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(28.dp)
     val grouped = remember(games) {
         games.groupBy { it.competitionShort ?: it.competition ?: "" }
     }
@@ -504,9 +584,18 @@ private fun DaySheet(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(StubsColors.Paper.copy(alpha = 0.06f))
-            .border(0.75.dp, StubsColors.Paper.copy(alpha = 0.13f), shape)
-            .padding(bottom = 6.dp),
+            .background(Color(0x8A1A1418))
+            .background(StubsColors.Paper.copy(alpha = 0.055f))
+            .border(
+                width = 0.85.dp,
+                brush = Brush.verticalGradient(
+                    0.0f to Color.White.copy(alpha = 0.24f),
+                    0.45f to Color.White.copy(alpha = 0.09f),
+                    1.0f to Color.White.copy(alpha = 0.12f),
+                ),
+                shape = shape,
+            )
+            .padding(bottom = 8.dp),
     ) {
         windows.forEach { win ->
             KonferenzWindowRow(
@@ -537,22 +626,40 @@ private fun DaySheet(
 
         grouped.entries.forEach { (league, sectionGames) ->
             if (league.isNotBlank()) {
+                val logoUrl = remember(sectionGames, league, heroArt) {
+                    sectionGames.firstNotNullOfOrNull { heroArt?.logo(it.competitionKey) }
+                        ?: heroArt?.leagueLogo(league.lowercase())
+                }
+                val displayLeague = sectionGames.firstOrNull()?.competition?.takeIf { it.isNotBlank() } ?: league
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 18.dp)
-                        .padding(top = 15.dp, bottom = 4.dp),
+                        .padding(top = 16.dp, bottom = 4.dp),
                 ) {
-                    Text(
-                        text = league,
-                        fontFamily = StubsFonts.Barlow,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.5.sp,
-                        color = StubsColors.Paper.copy(alpha = 0.66f),
-                        maxLines = 1,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    ) {
+                        if (!logoUrl.isNullOrBlank()) {
+                            StubsImage(
+                                url = logoUrl,
+                                contentDescription = null,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(19.dp),
+                            )
+                        }
+                        Text(
+                            text = displayLeague,
+                            fontFamily = StubsFonts.Barlow,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.5.sp,
+                            color = StubsColors.Paper.copy(alpha = 0.78f),
+                            maxLines = 1,
+                        )
+                    }
                     sectionGames.firstOrNull { !it.round.isNullOrBlank() }?.round?.let { round ->
                         Text(
                             text = round,

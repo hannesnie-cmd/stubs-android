@@ -101,6 +101,8 @@ import java.time.Instant
 fun HomeScreen(
     state: StubsUiState,
     viewModel: StubsAppViewModel,
+    initialHeroPage: Int = 0,
+    initialCutoutVariant: Int = 0,
 ) {
     val now = remember(state.games, state.lineUp) { Instant.now() }
     val heroes = remember(state.homeBlock, state.games) { viewModel.heroList(now) }
@@ -121,7 +123,11 @@ fun HomeScreen(
     }
     var sportPageTarget by remember { mutableStateOf<OnSport?>(null) }
 
-    val gamePager = rememberPagerState(pageCount = { maxOf(1, heroes.size) })
+    val safeInitialPage = initialHeroPage.coerceIn(0, maxOf(0, heroes.size - 1))
+    val gamePager = rememberPagerState(
+        initialPage = safeInitialPage,
+        pageCount = { maxOf(1, heroes.size) },
+    )
     val onNowPager = rememberPagerState(pageCount = { maxOf(1, sports.size) })
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
@@ -133,21 +139,30 @@ fun HomeScreen(
     val activeGamePair = heroes.getOrNull(gamePager.currentPage)
     val activeGame = activeGamePair?.first
     val cutoutVariants = remember { mutableStateMapOf<String, Int>() }
-    val activeVariant = activeGame?.tvgId?.let { cutoutVariants[it] ?: 0 } ?: 0
+    val activeVariant = activeGame?.tvgId?.let { cutoutVariants[it] ?: initialCutoutVariant } ?: initialCutoutVariant
 
-    // Auto-advance game hero pages every 7s while idle on GAMES feed (also rotates player cutouts when returning)
-    LaunchedEffect(feed, heroes.size, gamePager.isScrollInProgress) {
-        if (feed == HomeFeed.GAMES && heroes.size > 1 && !gamePager.isScrollInProgress) {
-            delay(7_000)
-            activeGame?.tvgId?.let { id -> cutoutVariants[id] = (cutoutVariants[id] ?: 0) + 1 }
-            val next = (gamePager.currentPage + 1) % heroes.size
-            gamePager.animateScrollToPage(next)
+    // Auto-advance game hero pages every 7s while idle on GAMES feed (also rotates player cutouts after leaving).
+    // Do NOT key on `gamePager.isScrollInProgress`: animateScrollToPage sets it true and would cancel itself on frame 1.
+    LaunchedEffect(feed, heroes.size) {
+        if (feed == HomeFeed.GAMES && heroes.size > 1) {
+            while (true) {
+                delay(7_000)
+                if (!gamePager.isScrollInProgress) {
+                    val departingId = heroes.getOrNull(gamePager.currentPage)?.first?.tvgId
+                    val next = (gamePager.currentPage + 1) % heroes.size
+                    gamePager.animateScrollToPage(next)
+                    departingId?.let { id -> cutoutVariants[id] = (cutoutVariants[id] ?: initialCutoutVariant) + 1 }
+                }
+            }
         }
     }
     val activeHeroVm = remember(activeGamePair, state.brand) {
         activeGamePair?.let { (g, blk) -> buildHeroViewModel(g, blk, state.brand, now) }
     }
     val activeBriefing = activeGame?.let { state.briefingsByGameId[it.tvgId] }
+    LaunchedEffect(activeGame?.tvgId, state.playlistUrl, state.isDemoMode) {
+        activeGame?.let(viewModel::preloadBriefing)
+    }
     val activeHeroArtPick = remember(activeHeroVm, state.heroArt, activeBriefing, activeVariant) {
         if (activeHeroVm == null) HeroArtPick.None
         else pickHeroArt(
@@ -175,6 +190,46 @@ fun HomeScreen(
     val selectedSport = sports.getOrNull(onNowPager.currentPage)
     val showOffer = !state.alwaysOnEnabled && !state.alwaysOnOfferDismissed && !anyLiveGame
 
+    val activeChannelPicture = remember(feed, selectedSport, state.heroArt, state.games, now) {
+        if (feed == HomeFeed.ON_NOW && selectedSport != null) {
+            resolveChannelPicture(selectedSport.best, state.heroArt, state.games, now)
+        } else null
+    }
+    val backdropTarget = remember(
+        feed,
+        selectedSport?.id,
+        selectedSport?.best?.sport,
+        selectedSport?.sport,
+        activeChannelPicture,
+        activeGame?.tvgId,
+        activeGame?.background,
+        activeHeroArtPick,
+        state.heroArt,
+        activeHeroVm?.competitionKey,
+        activeGame?.sport,
+    ) {
+        if (feed == HomeFeed.ON_NOW && selectedSport != null && activeChannelPicture != null) {
+            HomeBackdropTarget(
+                isOnNow = true,
+                key = "on:${selectedSport.id}:${activeChannelPicture}",
+                channelPicture = activeChannelPicture,
+                channelSport = selectedSport.best.sport.ifBlank { selectedSport.sport },
+                heroPick = HeroArtPick.None,
+                fallbackUrl = null,
+            )
+        } else {
+            val fallback = activeGame?.background ?: state.heroArt?.backdropFor(activeHeroVm?.competitionKey, activeGame?.sport)
+            HomeBackdropTarget(
+                isOnNow = false,
+                key = "game:${activeGame?.tvgId ?: "empty"}:${activeHeroArtPick.artKey}:${fallback.orEmpty()}",
+                channelPicture = null,
+                channelSport = "",
+                heroPick = activeHeroArtPick,
+                fallbackUrl = fallback,
+            )
+        }
+    }
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -183,25 +238,25 @@ fun HomeScreen(
         val screenH = maxHeight
         val lockupWidth = maxWidth - (PhoneTokens.SIDE_PADDING * 2).dp
 
-        // 1. Top 74% full-bleed cross-fading hero artwork melting cleanly into Bg
+        // 1. Top 78% full-bleed cross-fading hero artwork melting cleanly into Bg (no hard seam above FeedTabs)
         Crossfade(
-            targetState = if (feed == HomeFeed.ON_NOW && selectedSport != null) "on:${selectedSport.id}" else "game:${activeGame?.tvgId ?: "empty"}",
+            targetState = backdropTarget,
             label = "home_backdrop",
             modifier = Modifier
                 .fillMaxWidth()
-                .height(screenH * 0.74f)
+                .height(screenH * 0.78f)
                 .align(Alignment.TopCenter),
-        ) { key ->
-            if (key.startsWith("on:") && selectedSport != null) {
+        ) { target ->
+            if (target.isOnNow && target.channelPicture != null) {
                 ChannelBackdrop(
-                    picture = resolveChannelPicture(selectedSport.best, state.heroArt, state.games, now),
-                    sport = selectedSport.best.sport.ifBlank { selectedSport.sport },
+                    picture = target.channelPicture,
+                    sport = target.channelSport,
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
                 HeroBackdrop(
-                    pick = activeHeroArtPick,
-                    fallbackUrl = activeGame?.background ?: state.heroArt?.backdropFor(activeHeroVm?.competitionKey, activeGame?.sport),
+                    pick = target.heroPick,
+                    fallbackUrl = target.fallbackUrl,
                     fallbackRes = R.drawable.onb_hero_floodlights,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -802,21 +857,36 @@ private fun CrestTile(
             .width(PhoneTokens.TILE_WIDTH.dp)
             .height(96.dp)
             .then(
-                if (selected) Modifier.shadow(10.dp, RoundedCornerShape(PhoneTokens.TILE_RADIUS.dp), ambientColor = StubsColors.Red, spotColor = StubsColors.Red)
+                if (selected) Modifier.shadow(14.dp, RoundedCornerShape(PhoneTokens.TILE_RADIUS.dp), ambientColor = StubsColors.Red.copy(alpha = 0.8f), spotColor = StubsColors.Red.copy(alpha = 0.7f))
                 else Modifier
             )
             .clip(RoundedCornerShape(PhoneTokens.TILE_RADIUS.dp))
             .background(
-                Brush.linearGradient(
-                    listOf(
-                        StubsColors.CardFrom.copy(alpha = 0.85f),
-                        StubsColors.CardTo.copy(alpha = 0.85f),
+                if (selected) {
+                    Brush.verticalGradient(
+                        0.0f to Color(0xFF280C10).copy(alpha = 0.88f),
+                        0.55f to Color(0xFF1A0A0D).copy(alpha = 0.84f),
+                        1.0f to Color(0xFF320B11).copy(alpha = 0.90f),
                     )
-                )
+                } else {
+                    Brush.verticalGradient(
+                        0.0f to Color.White.copy(alpha = 0.08f),
+                        0.45f to StubsColors.CardFrom.copy(alpha = 0.78f),
+                        1.0f to StubsColors.CardTo.copy(alpha = 0.86f),
+                    )
+                }
             )
             .border(
-                width = if (selected) 2.dp else 1.dp,
-                color = if (selected) StubsColors.Red else StubsColors.Paper.copy(alpha = 0.14f),
+                width = if (selected) 1.5.dp else 0.85.dp,
+                brush = if (selected) {
+                    Brush.verticalGradient(
+                        listOf(StubsColors.Red.copy(alpha = 0.95f), StubsColors.Red.copy(alpha = 0.70f))
+                    )
+                } else {
+                    Brush.verticalGradient(
+                        listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.06f))
+                    )
+                },
                 shape = RoundedCornerShape(PhoneTokens.TILE_RADIUS.dp),
             )
             .combinedClickable(
@@ -857,4 +927,18 @@ private fun CrestTile(
             maxLines = 1,
         )
     }
+}
+
+private data class HomeBackdropTarget(
+    val isOnNow: Boolean,
+    val key: String,
+    val channelPicture: ChannelPicture?,
+    val channelSport: String,
+    val heroPick: HeroArtPick,
+    val fallbackUrl: String?,
+) {
+    override fun equals(other: Any?): Boolean =
+        other is HomeBackdropTarget && other.key == key
+
+    override fun hashCode(): Int = key.hashCode()
 }

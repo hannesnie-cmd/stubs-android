@@ -232,8 +232,13 @@ class StubsAppViewModel(
             runCatching {
                 val loaded = client.loadGames(targetUrl)
                 val brand = client.loadBrand(targetUrl, _state.value.brand)
-                val art = client.loadHeroArt(targetUrl)
+                val art = client.loadHeroArt(targetUrl)?.copy(myClubs = MyTeams.derive(loaded.games).mapNotNull { it.id }.toSet())
                 val leagues = runCatching { client.loadLeagues(targetUrl) }.getOrNull()
+                val highlights = runCatching { client.loadHighlights(targetUrl) }.getOrDefault(emptyList())
+                val addons = runCatching { client.loadAddonLinks(targetUrl) }.getOrDefault(emptyList())
+                val lineUp = if (_state.value.alwaysOnEnabled) {
+                    runCatching { client.loadLineUp(targetUrl) }.getOrNull() ?: loadPackedLineUp()
+                } else _state.value.lineUp
 
                 when (parsed) {
                     is FriendLinkParser.ExistingSignIn.FriendToken ->
@@ -259,6 +264,10 @@ class StubsAppViewModel(
                         brand = brand,
                         heroArt = art ?: it.heroArt,
                         leagues = leagues ?: it.leagues,
+                        highlights = highlights.ifEmpty { it.highlights },
+                        addonLinks = addons,
+                        lineUp = lineUp,
+                        interests = lineUp?.interests ?: it.interests,
                         errorMessage = null,
                         settingsLink = store.settingsLink,
                     )
@@ -694,6 +703,18 @@ class StubsAppViewModel(
                     )
                 }
             }
+        }
+    }
+
+    /** Silently fetches line-ups/injuries for the active Home hero game (matching iOS `followLineups`). */
+    fun preloadBriefing(game: Game) {
+        if (!game.briefing) return
+        if (_state.value.briefingsByGameId.containsKey(game.tvgId)) return
+        val url = _state.value.playlistUrl
+        if (url.isBlank() || _state.value.isDemoMode) return
+        scope.launch {
+            val b = runCatching { client.loadBriefing(url, game) }.getOrNull() ?: return@launch
+            _state.update { it.copy(briefingsByGameId = it.briefingsByGameId + (game.tvgId to b)) }
         }
     }
 

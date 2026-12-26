@@ -5,6 +5,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -118,22 +119,51 @@ fun LeaguesScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize().background(StubsColors.Bg)) {
-        // Atmospheric league backdrop behind top of screen
+        // Atmospheric top-right dual radial mist (exact port of iOS LeaguesView.swift)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.radialGradient(
+                        0.0f to StubsColors.Red.copy(alpha = 0.24f),
+                        0.40f to StubsColors.Red.copy(alpha = 0.06f),
+                        0.85f to Color.Transparent,
+                        center = androidx.compose.ui.geometry.Offset(920f, 180f),
+                        radius = 860f,
+                    )
+                )
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.radialGradient(
+                        0.0f to StubsColors.Paper.copy(alpha = 0.08f),
+                        0.70f to Color.Transparent,
+                        center = androidx.compose.ui.geometry.Offset(760f, 70f),
+                        radius = 520f,
+                    )
+                )
+        )
+        // Atmospheric league backdrop behind top of screen (stronger during breaks)
         if (!heroBgUrl.isNullOrBlank()) {
             StubsImage(
                 url = heroBgUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth().height(290.dp).alpha(0.32f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(if (activeRow?.onBreak == true) 360.dp else 290.dp)
+                    .alpha(if (activeRow?.onBreak == true) 0.44f else 0.30f),
             )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(290.dp)
+                    .height(if (activeRow?.onBreak == true) 360.dp else 290.dp)
                     .background(
                         Brush.verticalGradient(
-                            0f to StubsColors.Bg.copy(alpha = 0.45f),
-                            0.65f to StubsColors.Bg.copy(alpha = 0.85f),
+                            0f to StubsColors.Bg.copy(alpha = 0.35f),
+                            0.62f to StubsColors.Bg.copy(alpha = 0.80f),
                             1f to StubsColors.Bg,
                         )
                     )
@@ -206,8 +236,21 @@ fun LeaguesScreen(
                                 .height(58.dp)
                                 .clip(CircleShape)
                                 .then(
-                                    if (selected) Modifier.background(StubsColors.Paper.copy(alpha = 0.09f))
-                                    else Modifier
+                                    if (selected) {
+                                        Modifier
+                                            .background(
+                                                Brush.verticalGradient(
+                                                    listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.05f))
+                                                )
+                                            )
+                                            .border(
+                                                width = 0.75.dp,
+                                                brush = Brush.verticalGradient(
+                                                    listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.05f))
+                                                ),
+                                                shape = CircleShape,
+                                            )
+                                    } else Modifier
                                 )
                                 .stubsPressScale(pressedScale = 0.94f) {
                                     lastSlugIdx = activeIdx

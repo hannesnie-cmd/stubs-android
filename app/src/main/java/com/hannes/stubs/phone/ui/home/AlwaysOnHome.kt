@@ -39,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -392,11 +393,15 @@ fun OnSportTile(
         modifier = modifier
             .width(148.dp)
             .height(96.dp)
+            .then(
+                if (selected) Modifier.shadow(14.dp, RoundedCornerShape(PhoneTokens.TILE_RADIUS.dp), ambientColor = StubsColors.Red.copy(alpha = 0.8f), spotColor = StubsColors.Red.copy(alpha = 0.7f))
+                else Modifier
+            )
             .smokedSurface(
                 shape = RoundedCornerShape(PhoneTokens.TILE_RADIUS.dp),
                 elevation = if (selected) 12.dp else 6.dp,
                 highlightColor = if (selected) StubsColors.Red else null,
-                borderWidth = if (selected) 2.dp else 1.dp,
+                borderWidth = if (selected) 1.5.dp else 0.85.dp,
             )
             .stubsPressScale(pressedScale = 0.95f, onClick = onClick),
     ) {
@@ -439,16 +444,27 @@ fun OnSportTile(
                 }
             }
         }
-        // Horizontal scrim (exact port of iOS ChannelTile: dark on left for crisp text, bright art on right)
+        // Horizontal + bottom scrim so slanted titles pop sharply over vivid art (exact port of iOS ChannelTile)
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.horizontalGradient(
-                        0.0f to StubsColors.Bg.copy(alpha = 0.94f),
-                        0.45f to StubsColors.Bg.copy(alpha = 0.86f),
-                        0.78f to StubsColors.Bg.copy(alpha = 0.35f),
+                        0.0f to StubsColors.Bg.copy(alpha = 0.95f),
+                        0.48f to StubsColors.Bg.copy(alpha = 0.82f),
+                        0.80f to StubsColors.Bg.copy(alpha = 0.28f),
                         1.0f to StubsColors.Bg.copy(alpha = 0.05f),
+                    )
+                )
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to Color.Transparent,
+                        0.65f to Color.Transparent,
+                        1.0f to StubsColors.Bg.copy(alpha = 0.55f),
                     )
                 )
         )
